@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>20h Club</title>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #fff;
+    --surface2: #f0efeb;
+    --border: #e0dfd8;
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --accent: #2d6a4f;
+    --accent-light: #d8f3dc;
+    --warn: #e76f51;
+    --warn-light: #fde8e1;
+    --ring-bg: #e9e8e2;
+    --ring-done: #2d6a4f;
+    --ring-over: #e76f51;
+    --bar: #2d6a4f;
+    --bar-leave: #74c69d;
+    --shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  [data-theme="dark"] {
+    --bg: #18181b;
+    --surface: #27272a;
+    --surface2: #1f1f22;
+    --border: #3f3f46;
+    --text: #fafaf9;
+    --text2: #a1a1aa;
+    --accent: #74c69d;
+    --accent-light: #1a3a2a;
+    --warn: #fb923c;
+    --warn-light: #3a1f10;
+    --ring-bg: #3f3f46;
+    --ring-done: #74c69d;
+    --ring-over: #fb923c;
+    --bar: #74c69d;
+    --bar-leave: #52b788;
+    --shadow: 0 1px 3px rgba(0,0,0,.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+    transition: background .2s, color .2s;
+  }
+  .app { max-width: 480px; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: .85rem;
+    transition: background .15s;
+  }
+  .icon-btn:hover { background: var(--surface2); }
+
+  /* Ring */
+  .ring-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: var(--shadow);
+  }
+  .ring-wrap { position: relative; width: 160px; height: 160px; margin-bottom: 16px; }
+  .ring-svg { transform: rotate(-90deg); }
+  .ring-bg-circle { fill: none; stroke: var(--ring-bg); stroke-width: 14; }
+  .ring-progress { fill: none; stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .4s ease, stroke .3s; }
+  .ring-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .ring-hours { font-size: 2rem; font-weight: 800; line-height: 1; }
+  .ring-label { font-size: .75rem; color: var(--text2); margin-top: 2px; }
+  .ring-message { font-size: .9rem; font-weight: 600; text-align: center; color: var(--text2); }
+
+  /* Clock */
+  .clock-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    width: 100%;
+    justify-content: center;
+  }
+  .clock-btn {
+    flex: 1;
+    max-width: 180px;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+  .clock-btn:active { transform: scale(.97); }
+  .btn-start { background: var(--accent); color: #fff; }
+  .btn-stop { background: var(--warn); color: #fff; }
+  .clock-running { font-size: .85rem; color: var(--text2); text-align: center; margin-top: 8px; }
+
+  /* Week nav */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: var(--text2);
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: background .15s;
+  }
+  .nav-btn:hover { background: var(--surface2); }
+  .week-label { font-size: .9rem; font-weight: 600; }
+  .week-label span { color: var(--text2); font-weight: 400; }
+
+  /* Bars */
+  .bars-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .bars-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    align-items: flex-end;
+    height: 80px;
+  }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar-track {
+    width: 100%;
+    background: var(--ring-bg);
+    border-radius: 4px;
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height .3s ease;
+  }
+  .bar-day { font-size: .65rem; color: var(--text2); font-weight: 600; text-transform: uppercase; }
+  .bar-today .bar-day { color: var(--accent); }
+  .bar-val { font-size: .6rem; color: var(--text2); }
+
+  /* Manual entry */
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .entry-card h2 { font-size: .95rem; font-weight: 700; margin-bottom: 12px; }
+  .form-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .form-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 100px; }
+  .form-field label { font-size: .75rem; font-weight: 600; color: var(--text2); }
+  .form-field input, .form-field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: .9rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .form-field input:focus, .form-field select:focus { border-color: var(--accent); }
+  .quick-btns { display: flex; gap: 6px; margin-bottom: 12px; }
+  .quick-btn {
+    flex: 1;
+    padding: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text);
+    transition: background .15s;
+  }
+  .quick-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .btn-add {
+    width: 100%;
+    padding: 11px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-add:hover { opacity: .9; }
+
+  /* Entry list */
+  .entries-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .entries-card h2 { font-size: .95rem; font-weight: 700; margin-bottom: 12px; }
+  .entry-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .entry-item:last-child { border-bottom: none; }
+  .entry-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .dot-work { background: var(--bar); }
+  .dot-leave { background: var(--bar-leave); }
+  .entry-info { flex: 1; min-width: 0; }
+  .entry-main { font-size: .9rem; font-weight: 600; }
+  .entry-sub { font-size: .75rem; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-delete {
+    background: none;
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: background .15s, color .15s;
+  }
+  .entry-delete:hover { background: var(--warn-light); color: var(--warn); }
+  .no-entries { font-size: .85rem; color: var(--text2); text-align: center; padding: 16px 0; }
+
+  /* Export/Import row */
+  .io-row { display: flex; gap: 8px; margin-bottom: 24px; }
+  .io-btn {
+    flex: 1;
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text2);
+    transition: background .15s;
+  }
+  .io-btn:hover { background: var(--surface2); }
+
+  /* Confirm dialog */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .dialog {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 320px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0,0,0,.2);
+  }
+  .dialog h3 { font-size: 1.1rem; margin-bottom: 8px; }
+  .dialog p { font-size: .9rem; color: var(--text2); margin-bottom: 20px; }
+  .dialog-btns { display: flex; gap: 10px; }
+  .dialog-btns button {
+    flex: 1; padding: 10px; border-radius: 8px; border: none;
+    font-size: .9rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-cancel { background: var(--surface2); color: var(--text); }
+  .btn-confirm-del { background: var(--warn); color: #fff; }
+
+  /* Hours override dialog */
+  .input-dialog-field {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 1rem;
+    color: var(--text);
+    width: 100%;
+    margin-bottom: 16px;
+    outline: none;
+  }
+
+  @media (max-width: 360px) {
+    .form-row { flex-direction: column; }
+    .form-field { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>20h Club ⏱</h1>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeBtn" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- Ring -->
+  <div class="ring-card">
+    <div class="ring-wrap">
+      <svg class="ring-svg" width="160" height="160" viewBox="0 0 160 160">
+        <circle class="ring-bg-circle" cx="80" cy="80" r="66"/>
+        <circle class="ring-progress" id="ringCircle" cx="80" cy="80" r="66"
+          stroke-dasharray="414.69"
+          stroke-dashoffset="414.69"
+          stroke="var(--ring-done)"/>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-hours" id="ringHours">0h</div>
+        <div class="ring-label" id="ringLabel">of 20h done</div>
+      </div>
+    </div>
+    <div class="ring-message" id="ringMessage">Let's get it. 🚀</div>
+    <div class="clock-row">
+      <button class="clock-btn btn-start" id="startBtn">▶ Start</button>
+      <button class="clock-btn btn-stop" id="stopBtn" style="display:none">⏹ Stop</button>
+    </div>
+    <div class="clock-running" id="clockRunning"></div>
+  </div>
+
+  <!-- Week nav -->
+  <div class="week-nav">
+    <button class="nav-btn" id="prevWeek">‹</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button class="nav-btn" id="nextWeek">›</button>
+  </div>
+
+  <!-- Bars -->
+  <div class="bars-card">
+    <div class="bars-grid" id="barsGrid"></div>
+  </div>
+
+  <!-- Manual entry -->
+  <div class="entry-card">
+    <h2>Log hours</h2>
+    <div class="form-row">
+      <div class="form-field">
+        <label>Date</label>
+        <input type="date" id="entryDate"/>
+      </div>
+      <div class="form-field">
+        <label>Hours</label>
+        <input type="number" id="entryHours" min="0.1" max="24" step="0.1" placeholder="0.0"/>
+      </div>
+      <div class="form-field">
+        <label>Type</label>
+        <select id="entryType">
+          <option value="Work">Work</option>
+          <option value="Leave">Leave / sick</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-field" style="flex: 3; min-width: 180px;">
+        <label>Note (optional)</label>
+        <input type="text" id="entryNote" placeholder="e.g. client calls, deep work…"/>
+      </div>
+    </div>
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="setQuick(1)">1h</button>
+      <button class="quick-btn" onclick="setQuick(2)">2h</button>
+      <button class="quick-btn" onclick="setQuick(4)">4h</button>
+      <button class="quick-btn" onclick="setQuick(8)">8h</button>
+    </div>
+    <button class="btn-add" id="addBtn">Add entry</button>
+  </div>
+
+  <!-- Entry list -->
+  <div class="entries-card">
+    <h2>This week</h2>
+    <div id="entryList"></div>
+  </div>
+
+  <!-- Export / Import -->
+  <div class="io-row">
+    <button class="io-btn" id="exportBtn">⬇ Export JSON</button>
+    <button class="io-btn" id="importBtn">⬆ Import JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none"/>
+  </div>
+</div>
+
+<!-- Delete confirm dialog -->
+<div class="overlay" id="deleteOverlay">
+  <div class="dialog">
+    <h3>Delete entry?</h3>
+    <p id="deleteMsg">This can't be undone.</p>
+    <div class="dialog-btns">
+      <button class="btn-cancel" id="cancelDelete">Cancel</button>
+      <button class="btn-confirm-del" id="confirmDelete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hours override dialog (clock ran too long) -->
+<div class="overlay" id="hoursOverlay">
+  <div class="dialog">
+    <h3>That was a long one 👀</h3>
+    <p>The clock ran over 16 hours. How many hours should I log?</p>
+    <input class="input-dialog-field" type="number" id="overrideHours" min="0.1" max="24" step="0.1" placeholder="e.g. 6.5"/>
+    <div class="dialog-btns">
+      <button class="btn-cancel" id="cancelOverride">Cancel (don't log)</button>
+      <button class="btn-confirm-del" style="background:var(--accent)" id="confirmOverride">Log it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = '20h-club-v1';
+const TARGET = 20;
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+// ── Storage ──────────────────────────────────────────────────────────────────
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { entries: [], clock: null }; }
+  catch { return { entries: [], clock: null }; }
+}
+function save(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+// ── Date helpers ─────────────────────────────────────────────────────────────
+function toYMD(d) {
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function mondayOf(d) {
+  const copy = new Date(d);
+  const dow = copy.getDay(); // 0=Sun
+  const diff = dow === 0 ? -6 : 1 - dow;
+  copy.setDate(copy.getDate() + diff);
+  copy.setHours(0,0,0,0);
+  return copy;
+}
+function addDays(d, n) {
+  const copy = new Date(d);
+  copy.setDate(copy.getDate() + n);
+  return copy;
+}
+function fmt(d) {
+  return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+function todayYMD() { return toYMD(new Date()); }
+
+// ── Seed data (first run only) ───────────────────────────────────────────────
+function seedIfNeeded(data) {
+  if (data.seeded) return;
+  const seed = [
+    { id: uid(), date: '2026-12-01', hours: 9, type: 'Work', note: '' },
+    { id: uid(), date: '2026-12-02', hours: 8, type: 'Work', note: '' },
+  ];
+  data.entries = [...data.entries, ...seed];
+  data.seeded = true;
+}
+
+function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+// ── State ────────────────────────────────────────────────────────────────────
+let data = load();
+seedIfNeeded(data);
+save(data);
+
+let viewMonday = mondayOf(new Date());
+let pendingDeleteId = null;
+let clockTick = null;
+let overrideStartDate = null;
+
+// ── Theme ────────────────────────────────────────────────────────────────────
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = dark ? '☀️' : '🌙';
+}
+let darkMode = localStorage.getItem('20h-dark') === '1';
+applyTheme(darkMode);
+document.getElementById('themeBtn').addEventListener('click', () => {
+  darkMode = !darkMode;
+  applyTheme(darkMode);
+  localStorage.setItem('20h-dark', darkMode ? '1' : '0');
+});
+
+// ── Week helpers ─────────────────────────────────────────────────────────────
+function weekEntries(monday) {
+  const days = Array.from({length:7}, (_,i) => toYMD(addDays(monday, i)));
+  return data.entries.filter(e => days.includes(e.date));
+}
+function weekTotal(monday) {
+  return weekEntries(monday).reduce((s,e) => s + e.hours, 0);
+}
+
+// ── Ring ─────────────────────────────────────────────────────────────────────
+const CIRCUMFERENCE = 2 * Math.PI * 66; // 414.69
+
+function getMessage(done, isCurrentWeek) {
+  if (!isCurrentWeek) return '';
+  if (done === 0) return "Let's get it. 🚀";
+  if (done < 10) return "Warming up. Keep going 💪";
+  if (done < 17) return "Good momentum. You've got this ⚡";
+  if (done < 20) return "Almost there. Don't get carried away 👀";
+  if (done === 20) return "20/20. You're done, go live your life 🎉";
+  return "Over the line. Close the laptop. 🛑";
+}
+
+function renderRing() {
+  const isCurrentWeek = toYMD(viewMonday) === toYMD(mondayOf(new Date()));
+  let done = weekTotal(viewMonday);
+
+  // Add live clock time if running and in current week
+  if (data.clock && isCurrentWeek) {
+    const elapsed = (Date.now() - data.clock.startMs) / 3600000;
+    done += elapsed;
+  }
+
+  const pct = Math.min(done / TARGET, 1);
+  const over = done > TARGET;
+  const circle = document.getElementById('ringCircle');
+  const offset = CIRCUMFERENCE * (1 - pct);
+  circle.style.strokeDashoffset = offset;
+  circle.style.stroke = over ? 'var(--ring-over)' : 'var(--ring-done)';
+
+  document.getElementById('ringHours').textContent = done.toFixed(1) + 'h';
+  const left = TARGET - done;
+  if (over) {
+    document.getElementById('ringLabel').textContent = `${(done - TARGET).toFixed(1)}h over target`;
+  } else {
+    document.getElementById('ringLabel').textContent = `${left.toFixed(1)}h left`;
+  }
+  document.getElementById('ringMessage').textContent = getMessage(done, isCurrentWeek);
+}
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+function renderClock() {
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const info = document.getElementById('clockRunning');
+  if (data.clock) {
+    startBtn.style.display = 'none';
+    stopBtn.style.display = '';
+    const elapsed = (Date.now() - data.clock.startMs) / 1000;
+    const h = Math.floor(elapsed / 3600), m = Math.floor((elapsed % 3600) / 60), s = Math.floor(elapsed % 60);
+    info.textContent = `Running: ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} — started ${new Date(data.clock.startMs).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+  } else {
+    startBtn.style.display = '';
+    stopBtn.style.display = 'none';
+    info.textContent = '';
+  }
+}
+
+function startClock() {
+  data.clock = { startMs: Date.now(), startDate: todayYMD() };
+  save(data);
+  renderClock();
+  beginTick();
+}
+
+function stopClock() {
+  if (!data.clock) return;
+  const elapsedH = (Date.now() - data.clock.startMs) / 3600000;
+  const startDate = data.clock.startDate;
+  data.clock = null;
+  save(data);
+  clearInterval(clockTick);
+  clockTick = null;
+  renderClock();
+
+  if (elapsedH > 16) {
+    overrideStartDate = startDate;
+    document.getElementById('overrideHours').value = '';
+    document.getElementById('hoursOverlay').classList.add('show');
+  } else {
+    addEntry(startDate, +elapsedH.toFixed(2), 'Work', 'Clock session');
+  }
+}
+
+function beginTick() {
+  if (clockTick) return;
+  clockTick = setInterval(() => {
+    renderClock();
+    renderRing();
+  }, 1000);
+}
+
+document.getElementById('startBtn').addEventListener('click', startClock);
+document.getElementById('stopBtn').addEventListener('click', stopClock);
+
+// Resume tick if clock was running
+if (data.clock) beginTick();
+
+// Override dialog
+document.getElementById('cancelOverride').addEventListener('click', () => {
+  document.getElementById('hoursOverlay').classList.remove('show');
+  overrideStartDate = null;
+});
+document.getElementById('confirmOverride').addEventListener('click', () => {
+  const h = parseFloat(document.getElementById('overrideHours').value);
+  if (!h || h <= 0 || h > 24) { alert('Enter a valid number of hours (0.1–24).'); return; }
+  document.getElementById('hoursOverlay').classList.remove('show');
+  addEntry(overrideStartDate || todayYMD(), h, 'Work', 'Clock session');
+  overrideStartDate = null;
+});
+
+// ── Bars ──────────────────────────────────────────────────────────────────────
+function renderBars() {
+  const grid = document.getElementById('barsGrid');
+  grid.innerHTML = '';
+  const todayStr = todayYMD();
+
+  // Max for scaling: at least 8h
+  const dayTotals = Array.from({length:7}, (_,i) => {
+    const date = toYMD(addDays(viewMonday, i));
+    return data.entries.filter(e => e.date === date).reduce((s,e) => s + e.hours, 0);
+  });
+  const maxH = Math.max(8, ...dayTotals);
+
+  for (let i = 0; i < 7; i++) {
+    const date = toYMD(addDays(viewMonday, i));
+    const isToday = date === todayStr;
+    const total = dayTotals[i];
+    const pct = (total / maxH) * 100;
+
+    // Split by type for colour
+    const workH = data.entries.filter(e => e.date === date && e.type === 'Work').reduce((s,e) => s+e.hours, 0);
+    const leaveH = data.entries.filter(e => e.date === date && e.type === 'Leave').reduce((s,e) => s+e.hours, 0);
+    const workPct = (workH / maxH) * 100;
+    const leavePct = (leaveH / maxH) * 100;
+
+    const col = document.createElement('div');
+    col.className = 'bar-col' + (isToday ? ' bar-today' : '');
+    col.innerHTML = `
+      <div class="bar-val">${total > 0 ? total.toFixed(1) : ''}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="height:${leavePct}%;background:var(--bar-leave);bottom:${workPct}%"></div>
+        <div class="bar-fill" style="height:${workPct}%;background:var(--bar)"></div>
+      </div>
+      <div class="bar-day">${DAYS[i]}</div>
+    `;
+    grid.appendChild(col);
+  }
+}
+
+// ── Week label ────────────────────────────────────────────────────────────────
+function renderWeekLabel() {
+  const sun = addDays(viewMonday, 6);
+  const isCurrentWeek = toYMD(viewMonday) === toYMD(mondayOf(new Date()));
+  const label = `${fmt(viewMonday)} – ${fmt(sun)}`;
+  document.getElementById('weekLabel').innerHTML =
+    isCurrentWeek ? `<span>This week</span> · ${label}` : label;
+}
+
+// ── Entry list ────────────────────────────────────────────────────────────────
+function renderEntries() {
+  const list = document.getElementById('entryList');
+  const entries = weekEntries(viewMonday).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  if (!entries.length) {
+    list.innerHTML = '<div class="no-entries">No entries yet. Add some hours! ✍️</div>';
+    return;
+  }
+  list.innerHTML = entries.map(e => `
+    <div class="entry-item">
+      <div class="entry-dot ${e.type === 'Work' ? 'dot-work' : 'dot-leave'}"></div>
+      <div class="entry-info">
+        <div class="entry-main">${e.hours}h · ${e.type}</div>
+        <div class="entry-sub">${e.date}${e.note ? ' · ' + e.note : ''}</div>
+      </div>
+      <button class="entry-delete" data-id="${e.id}" title="Delete">✕</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.entry-delete').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pendingDeleteId = btn.dataset.id;
+      const e = data.entries.find(x => x.id === pendingDeleteId);
+      document.getElementById('deleteMsg').textContent =
+        e ? `${e.hours}h ${e.type} on ${e.date}` : 'This entry';
+      document.getElementById('deleteOverlay').classList.add('show');
+    });
+  });
+}
+
+// ── Add entry ─────────────────────────────────────────────────────────────────
+function addEntry(date, hours, type, note) {
+  data.entries.push({ id: uid(), date, hours: +parseFloat(hours).toFixed(2), type, note: note || '' });
+  save(data);
+  renderAll();
+}
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  const date = document.getElementById('entryDate').value;
+  const hours = parseFloat(document.getElementById('entryHours').value);
+  const type = document.getElementById('entryType').value;
+  const note = document.getElementById('entryNote').value.trim();
+  if (!date) { alert('Pick a date.'); return; }
+  if (!hours || hours <= 0 || hours > 24) { alert('Enter hours between 0.1 and 24.'); return; }
+  addEntry(date, hours, type, note);
+  document.getElementById('entryHours').value = '';
+  document.getElementById('entryNote').value = '';
+});
+
+function setQuick(h) {
+  document.getElementById('entryHours').value = h;
+}
+
+// ── Delete confirm ────────────────────────────────────────────────────────────
+document.getElementById('cancelDelete').addEventListener('click', () => {
+  document.getElementById('deleteOverlay').classList.remove('show');
+  pendingDeleteId = null;
+});
+document.getElementById('confirmDelete').addEventListener('click', () => {
+  if (pendingDeleteId) {
+    data.entries = data.entries.filter(e => e.id !== pendingDeleteId);
+    save(data);
+    pendingDeleteId = null;
+  }
+  document.getElementById('deleteOverlay').classList.remove('show');
+  renderAll();
+});
+
+// ── Week navigation ───────────────────────────────────────────────────────────
+document.getElementById('prevWeek').addEventListener('click', () => {
+  viewMonday = addDays(viewMonday, -7);
+  renderAll();
+});
+document.getElementById('nextWeek').addEventListener('click', () => {
+  viewMonday = addDays(viewMonday, 7);
+  renderAll();
+});
+
+// ── Export / Import ───────────────────────────────────────────────────────────
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `20h-club-backup-${todayYMD()}.json`;
+  a.click();
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!imported.entries) throw new Error();
+      if (confirm(`Import ${imported.entries.length} entries? This will replace all current data.`)) {
+        data = imported;
+        save(data);
+        renderAll();
+      }
+    } catch { alert('Invalid file. Make sure it\'s a 20h Club export.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ── Init date input ───────────────────────────────────────────────────────────
+document.getElementById('entryDate').value = todayYMD();
+
+// ── Render all ────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderWeekLabel();
+  renderRing();
+  renderBars();
+  renderEntries();
+}
+
+renderAll();
+</script>
+</body>
+</html>
