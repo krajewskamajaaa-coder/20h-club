@@ -694,15 +694,21 @@ function weekTotal(start) { return weekEntries(start).reduce((s,e) => s + e.hour
 
 // ── Month helpers ─────────────────────────────────────────────────────────────
 function weeksInMonth(y, m) {
+  // Count epoch-weeks where at least 4 of 7 days fall in this calendar month
   const monthStart = new Date(y, m, 1);
   const monthEnd = new Date(y, m + 1, 0);
   const diffDays = Math.round((monthStart - EPOCH) / 86400000);
-  const firstOffset = Math.ceil(diffDays / 7);
+  const firstOffset = Math.floor(diffDays / 7);
   let count = 0;
   let d = new Date(EPOCH);
   d.setDate(EPOCH.getDate() + firstOffset * 7);
   while (d <= monthEnd) {
-    if (d >= monthStart) count++;
+    const weekEnd = new Date(d);
+    weekEnd.setDate(d.getDate() + 6);
+    const overlapStart = d < monthStart ? monthStart : d;
+    const overlapEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+    const daysInMonth = Math.round((overlapEnd - overlapStart) / 86400000) + 1;
+    if (daysInMonth >= 4) count++;
     d = new Date(d);
     d.setDate(d.getDate() + 7);
   }
