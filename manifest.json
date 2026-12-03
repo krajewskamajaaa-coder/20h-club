@@ -1,0 +1,17 @@
+{
+  "name": "20h Club",
+  "short_name": "20h Club",
+  "description": "Personal 20-hour work week tracker",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdf4ff",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

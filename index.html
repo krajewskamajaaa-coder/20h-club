@@ -2,12 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>20h Club</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#7c3aed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="20h Club">
+<link rel="apple-touch-icon" href="/icon.svg">
 <style>
   :root {
     --bg: #fdf4ff;
-    --surface: #fff;
+    --surface: #ffffff;
     --surface2: #faf0fe;
     --border: #e9d5ff;
     --text: #1e1b2e;
@@ -16,12 +22,16 @@
     --accent-light: #ede9fe;
     --warn: #db2777;
     --warn-light: #fce7f3;
+    --extra: #be185d;
+    --extra-light: #fce7f3;
     --ring-bg: #f3e8ff;
     --ring-done: #7c3aed;
     --ring-over: #db2777;
     --bar: #7c3aed;
     --bar-leave: #d946ef;
-    --shadow: 0 1px 3px rgba(124,58,237,.1);
+    --bar-extra: #f43f5e;
+    --shadow: 0 2px 8px rgba(124,58,237,.12);
+    --shadow-sm: 0 1px 3px rgba(124,58,237,.08);
   }
   [data-theme="dark"] {
     --bg: #1a0a2e;
@@ -34,82 +44,99 @@
     --accent-light: #2e1065;
     --warn: #f472b6;
     --warn-light: #500724;
+    --extra: #fb7185;
+    --extra-light: #4c0519;
     --ring-bg: #3b1a5a;
     --ring-done: #a78bfa;
     --ring-over: #f472b6;
     --bar: #a78bfa;
     --bar-leave: #e879f9;
-    --shadow: 0 1px 3px rgba(0,0,0,.4);
+    --bar-extra: #fb7185;
+    --shadow: 0 2px 8px rgba(0,0,0,.4);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.3);
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* iOS input zoom fix — keep font-size ≥ 16px on inputs */
+  input, select, textarea { font-size: 16px !important; }
+
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    background: var(--bg);
+    background-color: var(--bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg opacity='0.13' fill='%23a855f7'%3E%3Cellipse cx='40' cy='22' rx='5' ry='9' transform='rotate(0 40 40)'/%3E%3Cellipse cx='40' cy='22' rx='5' ry='9' transform='rotate(72 40 40)'/%3E%3Cellipse cx='40' cy='22' rx='5' ry='9' transform='rotate(144 40 40)'/%3E%3Cellipse cx='40' cy='22' rx='5' ry='9' transform='rotate(216 40 40)'/%3E%3Cellipse cx='40' cy='22' rx='5' ry='9' transform='rotate(288 40 40)'/%3E%3Ccircle cx='40' cy='40' r='5'/%3E%3C/g%3E%3C/svg%3E");
     color: var(--text);
     min-height: 100vh;
     padding: 16px;
-    transition: background .2s, color .2s;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    transition: background-color .2s, color .2s;
   }
+
   .app { max-width: 480px; margin: 0 auto; }
+
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 20px;
   }
-  h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; }
-  .header-actions { display: flex; gap: 8px; align-items: center; }
+  h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: -.03em; }
+  .header-actions { display: flex; gap: 8px; }
   .icon-btn {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 10px;
+    border-radius: 10px;
+    padding: 7px 11px;
     cursor: pointer;
     color: var(--text2);
     font-size: .85rem;
     transition: background .15s;
+    box-shadow: var(--shadow-sm);
   }
   .icon-btn:hover { background: var(--surface2); }
 
-  /* Ring */
-  .ring-card {
+  /* Cards */
+  .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 16px;
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: .9rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Ring */
+  .ring-card {
     display: flex;
     flex-direction: column;
     align-items: center;
-    box-shadow: var(--shadow);
   }
-  .ring-wrap { position: relative; width: 160px; height: 160px; margin-bottom: 16px; }
+  .ring-wrap { position: relative; width: 160px; height: 160px; margin-bottom: 14px; }
   .ring-svg { transform: rotate(-90deg); }
   .ring-bg-circle { fill: none; stroke: var(--ring-bg); stroke-width: 14; }
   .ring-progress { fill: none; stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .4s ease, stroke .3s; }
   .ring-center {
-    position: absolute;
-    top: 50%; left: 50%;
+    position: absolute; top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     text-align: center;
   }
   .ring-hours { font-size: 2rem; font-weight: 800; line-height: 1; }
-  .ring-label { font-size: .75rem; color: var(--text2); margin-top: 2px; }
-  .ring-message { font-size: .9rem; font-weight: 600; text-align: center; color: var(--text2); }
+  .ring-label { font-size: .72rem; color: var(--text2); margin-top: 3px; }
+  .ring-message { font-size: .9rem; font-weight: 600; color: var(--text2); text-align: center; }
 
-  /* Clock */
-  .clock-row {
-    display: flex;
-    gap: 10px;
-    margin-top: 16px;
-    width: 100%;
-    justify-content: center;
-  }
+  .clock-row { display: flex; gap: 10px; margin-top: 14px; width: 100%; }
   .clock-btn {
     flex: 1;
-    max-width: 180px;
     padding: 12px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: none;
     font-size: 1rem;
     font-weight: 700;
@@ -117,9 +144,9 @@
     transition: opacity .15s, transform .1s;
   }
   .clock-btn:active { transform: scale(.97); }
-  .btn-start { background: var(--accent); color: #fff; }
-  .btn-stop { background: var(--warn); color: #fff; }
-  .clock-running { font-size: .85rem; color: var(--text2); text-align: center; margin-top: 8px; }
+  .btn-start { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; }
+  .btn-stop { background: linear-gradient(135deg, #db2777, #f43f5e); color: #fff; }
+  .clock-running { font-size: .82rem; color: var(--text2); text-align: center; margin-top: 8px; }
 
   /* Week nav */
   .week-nav {
@@ -128,34 +155,17 @@
     justify-content: space-between;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 10px 14px;
     margin-bottom: 12px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow-sm);
   }
-  .nav-btn {
-    background: none;
-    border: none;
-    font-size: 1.2rem;
-    cursor: pointer;
-    color: var(--text2);
-    padding: 2px 6px;
-    border-radius: 6px;
-    transition: background .15s;
-  }
+  .nav-btn { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--text2); padding: 2px 8px; border-radius: 8px; transition: background .15s; }
   .nav-btn:hover { background: var(--surface2); }
-  .week-label { font-size: .9rem; font-weight: 600; }
+  .week-label { font-size: .9rem; font-weight: 700; }
   .week-label span { color: var(--text2); font-weight: 400; }
 
   /* Bars */
-  .bars-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow);
-  }
   .bars-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -164,173 +174,168 @@
     height: 80px;
   }
   .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .bar-track {
-    width: 100%;
-    background: var(--ring-bg);
-    border-radius: 4px;
-    flex: 1;
-    position: relative;
-    overflow: hidden;
-  }
-  .bar-fill {
-    position: absolute;
-    bottom: 0;
-    width: 100%;
-    border-radius: 4px 4px 0 0;
-    transition: height .3s ease;
-  }
-  .bar-day { font-size: .65rem; color: var(--text2); font-weight: 600; text-transform: uppercase; }
+  .bar-track { width: 100%; background: var(--ring-bg); border-radius: 5px; flex: 1; position: relative; overflow: hidden; }
+  .bar-fill { position: absolute; bottom: 0; width: 100%; border-radius: 5px 5px 0 0; transition: height .3s ease; }
+  .bar-day { font-size: .62rem; color: var(--text2); font-weight: 700; text-transform: uppercase; }
   .bar-today .bar-day { color: var(--accent); }
-  .bar-val { font-size: .6rem; color: var(--text2); }
+  .bar-val { font-size: .58rem; color: var(--text2); }
 
-  /* Manual entry */
-  .entry-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow);
-  }
-  .entry-card h2 { font-size: .95rem; font-weight: 700; margin-bottom: 12px; }
+  /* Form */
   .form-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-  .form-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 100px; }
-  .form-field label { font-size: .75rem; font-weight: 600; color: var(--text2); }
-  .form-field input, .form-field select {
+  .form-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 90px; }
+  .form-field label { font-size: .72rem; font-weight: 700; color: var(--text2); letter-spacing: .03em; text-transform: uppercase; }
+  .form-field input, .form-field select, .form-field textarea {
     background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
     font-size: .9rem;
     color: var(--text);
     outline: none;
+    font-family: inherit;
     transition: border-color .15s;
+    resize: none;
   }
-  .form-field input:focus, .form-field select:focus { border-color: var(--accent); }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--accent); }
   .quick-btns { display: flex; gap: 6px; margin-bottom: 12px; }
   .quick-btn {
-    flex: 1;
-    padding: 8px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: .85rem;
-    font-weight: 600;
-    cursor: pointer;
-    color: var(--text);
-    transition: background .15s;
+    flex: 1; padding: 8px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 10px; font-size: .85rem; font-weight: 700;
+    cursor: pointer; color: var(--text); transition: background .15s;
   }
-  .quick-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .quick-btn:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
   .btn-add {
-    width: 100%;
-    padding: 11px;
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    font-size: .95rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: opacity .15s;
+    width: 100%; padding: 12px;
+    background: linear-gradient(135deg, #7c3aed, #db2777);
+    color: #fff; border: none; border-radius: 12px;
+    font-size: .95rem; font-weight: 800; cursor: pointer;
+    transition: opacity .15s; letter-spacing: .01em;
   }
   .btn-add:hover { opacity: .9; }
 
   /* Entry list */
-  .entries-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow);
-  }
-  .entries-card h2 { font-size: .95rem; font-weight: 700; margin-bottom: 12px; }
   .entry-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
   }
   .entry-item:last-child { border-bottom: none; }
-  .entry-dot {
-    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-  }
+  .entry-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
   .dot-work { background: var(--bar); }
   .dot-leave { background: var(--bar-leave); }
+  .dot-extra { background: var(--bar-extra); }
   .entry-info { flex: 1; min-width: 0; }
-  .entry-main { font-size: .9rem; font-weight: 600; }
-  .entry-sub { font-size: .75rem; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-main { font-size: .9rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .entry-badge {
+    font-size: .65rem; font-weight: 800; padding: 1px 6px;
+    border-radius: 20px; letter-spacing: .03em;
+  }
+  .badge-extra { background: var(--extra-light); color: var(--extra); }
+  .entry-sub { font-size: .75rem; color: var(--text2); margin-top: 1px; }
   .entry-delete {
-    background: none;
-    border: none;
-    color: var(--text2);
-    cursor: pointer;
-    font-size: 1rem;
-    padding: 4px 6px;
-    border-radius: 6px;
-    transition: background .15s, color .15s;
+    background: none; border: none; color: var(--text2);
+    cursor: pointer; font-size: 1rem; padding: 4px 6px;
+    border-radius: 8px; transition: background .15s, color .15s;
   }
   .entry-delete:hover { background: var(--warn-light); color: var(--warn); }
   .no-entries { font-size: .85rem; color: var(--text2); text-align: center; padding: 16px 0; }
 
-  /* Export/Import row */
+  /* Billing */
+  .billing-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: .9rem;
+  }
+  .billing-row:last-child { border-bottom: none; }
+  .billing-label { color: var(--text2); font-size: .85rem; }
+  .billing-value { font-weight: 700; }
+  .billing-total {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0 0;
+    font-size: 1.05rem; font-weight: 800;
+  }
+  .billing-fee-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .fee-input {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--text);
+    outline: none;
+    width: 110px;
+    text-align: right;
+    transition: border-color .15s;
+  }
+  .fee-input:focus { border-color: var(--accent); }
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .month-label { font-size: .9rem; font-weight: 700; color: var(--text); }
+
+  /* Extra log */
+  .extra-item {
+    display: flex; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .extra-item:last-child { border-bottom: none; }
+  .extra-date { font-size: .75rem; color: var(--text2); min-width: 48px; padding-top: 2px; }
+  .extra-body { flex: 1; min-width: 0; }
+  .extra-task { font-size: .88rem; font-weight: 600; }
+  .extra-meta { font-size: .75rem; color: var(--text2); margin-top: 2px; }
+  .extra-cost { font-size: .88rem; font-weight: 800; color: var(--extra); white-space: nowrap; }
+
+  /* IO */
   .io-row { display: flex; gap: 8px; margin-bottom: 24px; }
   .io-btn {
-    flex: 1;
-    padding: 10px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-size: .85rem;
-    font-weight: 600;
-    cursor: pointer;
-    color: var(--text2);
-    transition: background .15s;
+    flex: 1; padding: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; font-size: .85rem; font-weight: 600;
+    cursor: pointer; color: var(--text2); transition: background .15s;
+    box-shadow: var(--shadow-sm);
   }
   .io-btn:hover { background: var(--surface2); }
 
-  /* Confirm dialog */
+  /* Dialogs */
   .overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.5);
-    z-index: 100;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    display: none; position: fixed; inset: 0;
+    background: rgba(30,27,46,.55); z-index: 100;
+    align-items: center; justify-content: center; padding: 20px;
+    backdrop-filter: blur(2px);
   }
   .overlay.show { display: flex; }
   .dialog {
-    background: var(--surface);
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 320px;
-    width: 100%;
-    box-shadow: 0 8px 32px rgba(124,58,237,.2);
+    background: var(--surface); border-radius: 20px;
+    padding: 24px; max-width: 320px; width: 100%;
+    box-shadow: 0 12px 40px rgba(124,58,237,.25);
+    border: 1px solid var(--border);
   }
-  .dialog h3 { font-size: 1.1rem; margin-bottom: 8px; }
+  .dialog h3 { font-size: 1.1rem; margin-bottom: 8px; font-weight: 800; }
   .dialog p { font-size: .9rem; color: var(--text2); margin-bottom: 20px; }
   .dialog-btns { display: flex; gap: 10px; }
-  .dialog-btns button {
-    flex: 1; padding: 10px; border-radius: 8px; border: none;
-    font-size: .9rem; font-weight: 700; cursor: pointer;
-  }
+  .dialog-btns button { flex: 1; padding: 10px; border-radius: 10px; border: none; font-size: .9rem; font-weight: 700; cursor: pointer; }
   .btn-cancel { background: var(--surface2); color: var(--text); }
-  .btn-confirm-del { background: var(--warn); color: #fff; }
-
-  /* Hours override dialog */
+  .btn-confirm-del { background: linear-gradient(135deg, #db2777, #f43f5e); color: #fff; }
   .input-dialog-field {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 1rem;
-    color: var(--text);
-    width: 100%;
-    margin-bottom: 16px;
-    outline: none;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 10px; font-size: 1rem;
+    color: var(--text); width: 100%; margin-bottom: 16px; outline: none;
+  }
+
+  /* Divider */
+  .section-divider {
+    text-align: center; font-size: .75rem; font-weight: 700;
+    color: var(--text2); letter-spacing: .08em; text-transform: uppercase;
+    margin: 20px 0 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-divider::before, .section-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
   }
 
   @media (max-width: 360px) {
@@ -341,22 +346,21 @@
 </head>
 <body>
 <div class="app">
+
   <header>
-    <h1>20h Club ⏱</h1>
+    <h1>20h Club 🌸</h1>
     <div class="header-actions">
-      <button class="icon-btn" id="themeBtn" title="Toggle theme">🌙</button>
+      <button class="icon-btn" id="themeBtn">🌙</button>
     </div>
   </header>
 
   <!-- Ring -->
-  <div class="ring-card">
+  <div class="card ring-card">
     <div class="ring-wrap">
       <svg class="ring-svg" width="160" height="160" viewBox="0 0 160 160">
         <circle class="ring-bg-circle" cx="80" cy="80" r="66"/>
         <circle class="ring-progress" id="ringCircle" cx="80" cy="80" r="66"
-          stroke-dasharray="414.69"
-          stroke-dashoffset="414.69"
-          stroke="var(--ring-done)"/>
+          stroke-dasharray="414.69" stroke-dashoffset="414.69" stroke="var(--ring-done)"/>
       </svg>
       <div class="ring-center">
         <div class="ring-hours" id="ringHours">0h</div>
@@ -379,13 +383,13 @@
   </div>
 
   <!-- Bars -->
-  <div class="bars-card">
+  <div class="card">
     <div class="bars-grid" id="barsGrid"></div>
   </div>
 
-  <!-- Manual entry -->
-  <div class="entry-card">
-    <h2>Log hours</h2>
+  <!-- Log hours -->
+  <div class="card">
+    <div class="card-title">✍️ Log hours</div>
     <div class="form-row">
       <div class="form-field">
         <label>Date</label>
@@ -399,14 +403,15 @@
         <label>Type</label>
         <select id="entryType">
           <option value="Work">Work</option>
+          <option value="Extra">Extra ✦</option>
           <option value="Leave">Leave / sick</option>
         </select>
       </div>
     </div>
     <div class="form-row">
-      <div class="form-field" style="flex: 3; min-width: 180px;">
-        <label>Note (optional)</label>
-        <input type="text" id="entryNote" placeholder="e.g. client calls, deep work…"/>
+      <div class="form-field" style="flex:3;min-width:180px;">
+        <label>What you worked on</label>
+        <input type="text" id="entryNote" placeholder="e.g. client calls, dashboard redesign…"/>
       </div>
     </div>
     <div class="quick-btns">
@@ -418,10 +423,49 @@
     <button class="btn-add" id="addBtn">Add entry</button>
   </div>
 
-  <!-- Entry list -->
-  <div class="entries-card">
-    <h2>This week</h2>
+  <!-- This week entries -->
+  <div class="card">
+    <div class="card-title">📋 This week's entries</div>
     <div id="entryList"></div>
+  </div>
+
+  <!-- Billing divider -->
+  <div class="section-divider">💰 Billing</div>
+
+  <!-- Billing summary -->
+  <div class="card">
+    <div class="month-nav">
+      <button class="nav-btn" id="prevMonth">‹</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button class="nav-btn" id="nextMonth">›</button>
+    </div>
+
+    <div class="billing-row">
+      <span class="billing-label">Extra hours</span>
+      <span class="billing-value" id="billExtraHours">0h</span>
+    </div>
+    <div class="billing-row">
+      <span class="billing-label">Rate</span>
+      <span class="billing-value">$55 / hr</span>
+    </div>
+    <div class="billing-row">
+      <span class="billing-label">Extra subtotal</span>
+      <span class="billing-value" id="billExtraSubtotal">$0.00</span>
+    </div>
+    <div class="billing-fee-row">
+      <span class="billing-label">Monthly retainer</span>
+      <input class="fee-input" type="number" id="monthlyFeeInput" placeholder="$0.00" min="0" step="0.01"/>
+    </div>
+    <div class="billing-total">
+      <span>Total due</span>
+      <span id="billTotal">$0.00</span>
+    </div>
+  </div>
+
+  <!-- Extra hours log -->
+  <div class="card">
+    <div class="card-title">✦ Extra hours log</div>
+    <div id="extraLog"></div>
   </div>
 
   <!-- Export / Import -->
@@ -430,9 +474,10 @@
     <button class="io-btn" id="importBtn">⬆ Import JSON</button>
     <input type="file" id="importFile" accept=".json" style="display:none"/>
   </div>
+
 </div>
 
-<!-- Delete confirm dialog -->
+<!-- Delete confirm -->
 <div class="overlay" id="deleteOverlay">
   <div class="dialog">
     <h3>Delete entry?</h3>
@@ -444,79 +489,73 @@
   </div>
 </div>
 
-<!-- Hours override dialog (clock ran too long) -->
+<!-- Clock override -->
 <div class="overlay" id="hoursOverlay">
   <div class="dialog">
     <h3>That was a long one 👀</h3>
     <p>The clock ran over 16 hours. How many hours should I log?</p>
     <input class="input-dialog-field" type="number" id="overrideHours" min="0.1" max="24" step="0.1" placeholder="e.g. 6.5"/>
     <div class="dialog-btns">
-      <button class="btn-cancel" id="cancelOverride">Cancel (don't log)</button>
-      <button class="btn-confirm-del" style="background:var(--accent)" id="confirmOverride">Log it</button>
+      <button class="btn-cancel" id="cancelOverride">Don't log</button>
+      <button class="btn-confirm-del" style="background:linear-gradient(135deg,#7c3aed,#db2777)" id="confirmOverride">Log it</button>
     </div>
   </div>
 </div>
 
 <script>
 const STORAGE_KEY = '20h-club-v1';
+const EXTRA_RATE = 55;
 const TARGET = 20;
-
-// Week epoch: Dec 1 2026 — all 7-day periods are anchored to this date
-const EPOCH = new Date(2026, 11, 1); // local time, months are 0-indexed
+const EPOCH = new Date(2026, 11, 1); // Dec 1 2026, local time
 
 // ── Storage ──────────────────────────────────────────────────────────────────
 function load() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { entries: [], clock: null }; }
-  catch { return { entries: [], clock: null }; }
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { entries: [], clock: null, fees: {} }; }
+  catch { return { entries: [], clock: null, fees: {} }; }
 }
-function save(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function save(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
 
 // ── Date helpers ─────────────────────────────────────────────────────────────
 function toYMD(d) {
-  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-
-// Returns the start of the 7-day period (anchored to EPOCH) that contains d
 function weekStart(d) {
   const local = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const diffDays = Math.round((local - EPOCH) / 86400000);
-  const weekOffset = Math.floor(diffDays / 7);
-  const start = new Date(EPOCH);
-  start.setDate(EPOCH.getDate() + weekOffset * 7);
-  return start;
+  const diff = Math.round((local - EPOCH) / 86400000);
+  const offset = Math.floor(diff / 7);
+  const s = new Date(EPOCH);
+  s.setDate(EPOCH.getDate() + offset * 7);
+  return s;
 }
-
 function addDays(d, n) {
-  const copy = new Date(d);
-  copy.setDate(copy.getDate() + n);
-  return copy;
+  const c = new Date(d); c.setDate(c.getDate() + n); return c;
 }
-function fmt(d) {
-  return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
-}
+function fmt(d) { return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' }); }
+function fmtShort(d) { return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' }); }
 function todayYMD() { return toYMD(new Date()); }
-function dayName(d) {
-  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
-}
-
-// ── Seed data (first run only) ───────────────────────────────────────────────
+function dayName(d) { return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]; }
+function monthKey(y, m) { return `${y}-${String(m+1).padStart(2,'0')}`; }
+function fmtMoney(n) { return '$' + n.toFixed(2); }
 function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
-function seedIfNeeded(data) {
-  if (data.seeded) return;
-  data.entries = [...data.entries,
+
+// ── Seed ─────────────────────────────────────────────────────────────────────
+function seedIfNeeded(d) {
+  if (d.seeded) return;
+  d.entries.push(
     { id: uid(), date: '2026-12-01', hours: 9, type: 'Work', note: '' },
-    { id: uid(), date: '2026-12-02', hours: 8, type: 'Work', note: '' },
-  ];
-  data.seeded = true;
+    { id: uid(), date: '2026-12-02', hours: 8, type: 'Work', note: '' }
+  );
+  d.seeded = true;
 }
 
 // ── State ────────────────────────────────────────────────────────────────────
 let data = load();
+if (!data.fees) data.fees = {};
 seedIfNeeded(data);
 save(data);
 
-let viewStart = weekStart(new Date()); // start of the currently viewed 7-day period
+let viewStart = weekStart(new Date());
+let viewMonth = { y: new Date().getFullYear(), m: new Date().getMonth() };
 let pendingDeleteId = null;
 let clockTick = null;
 let overrideStartDate = null;
@@ -529,8 +568,7 @@ function applyTheme(dark) {
 let darkMode = localStorage.getItem('20h-dark') === '1';
 applyTheme(darkMode);
 document.getElementById('themeBtn').addEventListener('click', () => {
-  darkMode = !darkMode;
-  applyTheme(darkMode);
+  darkMode = !darkMode; applyTheme(darkMode);
   localStorage.setItem('20h-dark', darkMode ? '1' : '0');
 });
 
@@ -539,15 +577,20 @@ function weekEntries(start) {
   const days = Array.from({length:7}, (_,i) => toYMD(addDays(start, i)));
   return data.entries.filter(e => days.includes(e.date));
 }
-function weekTotal(start) {
-  return weekEntries(start).reduce((s,e) => s + e.hours, 0);
+function weekTotal(start) { return weekEntries(start).reduce((s,e) => s + e.hours, 0); }
+
+// ── Month helpers ─────────────────────────────────────────────────────────────
+function monthEntries(y, m) {
+  return data.entries.filter(e => {
+    const d = new Date(e.date + 'T00:00:00');
+    return d.getFullYear() === y && d.getMonth() === m;
+  });
 }
 
 // ── Ring ─────────────────────────────────────────────────────────────────────
 const CIRCUMFERENCE = 2 * Math.PI * 66;
-
-function getMessage(done, isCurrentWeek) {
-  if (!isCurrentWeek) return '';
+function getMessage(done, isCurrent) {
+  if (!isCurrent) return '';
   if (done === 0) return "Let's get it. 🚀";
   if (done < 10) return "Warming up. Keep going 💪";
   if (done < 17) return "Good momentum. You've got this ⚡";
@@ -555,90 +598,66 @@ function getMessage(done, isCurrentWeek) {
   if (done === 20) return "20/20. You're done, go live your life 🎉";
   return "Over the line. Close the laptop. 🛑";
 }
-
 function renderRing() {
-  const isCurrentWeek = toYMD(viewStart) === toYMD(weekStart(new Date()));
+  const isCurrent = toYMD(viewStart) === toYMD(weekStart(new Date()));
   let done = weekTotal(viewStart);
-
-  if (data.clock && isCurrentWeek) {
-    done += (Date.now() - data.clock.startMs) / 3600000;
-  }
-
-  const pct = Math.min(done / TARGET, 1);
+  if (data.clock && isCurrent) done += (Date.now() - data.clock.startMs) / 3600000;
   const over = done > TARGET;
-  const circle = document.getElementById('ringCircle');
-  circle.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
-  circle.style.stroke = over ? 'var(--ring-over)' : 'var(--ring-done)';
-
+  document.getElementById('ringCircle').style.strokeDashoffset = CIRCUMFERENCE * (1 - Math.min(done / TARGET, 1));
+  document.getElementById('ringCircle').style.stroke = over ? 'var(--ring-over)' : 'var(--ring-done)';
   document.getElementById('ringHours').textContent = done.toFixed(1) + 'h';
-  if (over) {
-    document.getElementById('ringLabel').textContent = `${(done - TARGET).toFixed(1)}h over target`;
-  } else {
-    document.getElementById('ringLabel').textContent = `${(TARGET - done).toFixed(1)}h left`;
-  }
-  document.getElementById('ringMessage').textContent = getMessage(done, isCurrentWeek);
+  document.getElementById('ringLabel').textContent = over
+    ? `${(done - TARGET).toFixed(1)}h over target`
+    : `${(TARGET - done).toFixed(1)}h left`;
+  document.getElementById('ringMessage').textContent = getMessage(done, isCurrent);
 }
 
 // ── Clock ─────────────────────────────────────────────────────────────────────
 function renderClock() {
-  const startBtn = document.getElementById('startBtn');
-  const stopBtn = document.getElementById('stopBtn');
-  const info = document.getElementById('clockRunning');
-  if (data.clock) {
-    startBtn.style.display = 'none';
-    stopBtn.style.display = '';
-    const elapsed = (Date.now() - data.clock.startMs) / 1000;
-    const h = Math.floor(elapsed / 3600), m = Math.floor((elapsed % 3600) / 60), s = Math.floor(elapsed % 60);
-    info.textContent = `Running: ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} — started ${new Date(data.clock.startMs).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+  const running = !!data.clock;
+  document.getElementById('startBtn').style.display = running ? 'none' : '';
+  document.getElementById('stopBtn').style.display = running ? '' : 'none';
+  if (running) {
+    const e = (Date.now() - data.clock.startMs) / 1000;
+    const h = Math.floor(e/3600), m = Math.floor((e%3600)/60), s = Math.floor(e%60);
+    document.getElementById('clockRunning').textContent =
+      `Running: ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} — started ${new Date(data.clock.startMs).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
   } else {
-    startBtn.style.display = '';
-    stopBtn.style.display = 'none';
-    info.textContent = '';
+    document.getElementById('clockRunning').textContent = '';
   }
 }
-
 function startClock() {
   data.clock = { startMs: Date.now(), startDate: todayYMD() };
-  save(data);
-  renderClock();
-  beginTick();
+  save(data); renderClock(); beginTick();
 }
-
 function stopClock() {
   if (!data.clock) return;
-  const elapsedH = (Date.now() - data.clock.startMs) / 3600000;
-  const startDate = data.clock.startDate;
-  data.clock = null;
-  save(data);
-  clearInterval(clockTick);
-  clockTick = null;
-  renderClock();
-
-  if (elapsedH > 16) {
-    overrideStartDate = startDate;
+  const elH = (Date.now() - data.clock.startMs) / 3600000;
+  const sd = data.clock.startDate;
+  data.clock = null; save(data);
+  clearInterval(clockTick); clockTick = null; renderClock();
+  if (elH > 16) {
+    overrideStartDate = sd;
     document.getElementById('overrideHours').value = '';
     document.getElementById('hoursOverlay').classList.add('show');
   } else {
-    addEntry(startDate, +elapsedH.toFixed(2), 'Work', 'Clock session');
+    addEntry(sd, +elH.toFixed(2), 'Work', 'Clock session');
   }
 }
-
 function beginTick() {
   if (clockTick) return;
   clockTick = setInterval(() => { renderClock(); renderRing(); }, 1000);
 }
-
 document.getElementById('startBtn').addEventListener('click', startClock);
 document.getElementById('stopBtn').addEventListener('click', stopClock);
 if (data.clock) beginTick();
 
 document.getElementById('cancelOverride').addEventListener('click', () => {
-  document.getElementById('hoursOverlay').classList.remove('show');
-  overrideStartDate = null;
+  document.getElementById('hoursOverlay').classList.remove('show'); overrideStartDate = null;
 });
 document.getElementById('confirmOverride').addEventListener('click', () => {
   const h = parseFloat(document.getElementById('overrideHours').value);
-  if (!h || h <= 0 || h > 24) { alert('Enter a valid number of hours (0.1–24).'); return; }
+  if (!h || h <= 0 || h > 24) { alert('Enter valid hours (0.1–24).'); return; }
   document.getElementById('hoursOverlay').classList.remove('show');
   addEntry(overrideStartDate || todayYMD(), h, 'Work', 'Clock session');
   overrideStartDate = null;
@@ -649,28 +668,26 @@ function renderBars() {
   const grid = document.getElementById('barsGrid');
   grid.innerHTML = '';
   const todayStr = todayYMD();
-
-  const dayTotals = Array.from({length:7}, (_,i) => {
+  const totals = Array.from({length:7}, (_,i) => {
     const date = toYMD(addDays(viewStart, i));
     return data.entries.filter(e => e.date === date).reduce((s,e) => s + e.hours, 0);
   });
-  const maxH = Math.max(8, ...dayTotals);
-
+  const maxH = Math.max(8, ...totals);
   for (let i = 0; i < 7; i++) {
     const d = addDays(viewStart, i);
     const date = toYMD(d);
-    const isToday = date === todayStr;
-    const total = dayTotals[i];
-    const workH = data.entries.filter(e => e.date === date && e.type === 'Work').reduce((s,e) => s+e.hours, 0);
-    const leaveH = data.entries.filter(e => e.date === date && e.type === 'Leave').reduce((s,e) => s+e.hours, 0);
+    const workH = data.entries.filter(e => e.date === date && e.type === 'Work').reduce((s,e) => s+e.hours,0);
+    const leaveH = data.entries.filter(e => e.date === date && e.type === 'Leave').reduce((s,e) => s+e.hours,0);
+    const extraH = data.entries.filter(e => e.date === date && e.type === 'Extra').reduce((s,e) => s+e.hours,0);
     const workPct = (workH / maxH) * 100;
     const leavePct = (leaveH / maxH) * 100;
-
+    const extraPct = (extraH / maxH) * 100;
     const col = document.createElement('div');
-    col.className = 'bar-col' + (isToday ? ' bar-today' : '');
+    col.className = 'bar-col' + (date === todayStr ? ' bar-today' : '');
     col.innerHTML = `
-      <div class="bar-val">${total > 0 ? total.toFixed(1) : ''}</div>
+      <div class="bar-val">${totals[i] > 0 ? totals[i].toFixed(1) : ''}</div>
       <div class="bar-track">
+        <div class="bar-fill" style="height:${extraPct}%;background:var(--bar-extra);bottom:${workPct+leavePct}%"></div>
         <div class="bar-fill" style="height:${leavePct}%;background:var(--bar-leave);bottom:${workPct}%"></div>
         <div class="bar-fill" style="height:${workPct}%;background:var(--bar)"></div>
       </div>
@@ -683,10 +700,10 @@ function renderBars() {
 // ── Week label ────────────────────────────────────────────────────────────────
 function renderWeekLabel() {
   const end = addDays(viewStart, 6);
-  const isCurrentWeek = toYMD(viewStart) === toYMD(weekStart(new Date()));
+  const isCurrent = toYMD(viewStart) === toYMD(weekStart(new Date()));
   const label = `${fmt(viewStart)} – ${fmt(end)}`;
   document.getElementById('weekLabel').innerHTML =
-    isCurrentWeek ? `<span>This week</span> · ${label}` : label;
+    isCurrent ? `<span>This week</span> · ${label}` : label;
 }
 
 // ── Entry list ────────────────────────────────────────────────────────────────
@@ -694,38 +711,100 @@ function renderEntries() {
   const list = document.getElementById('entryList');
   const entries = weekEntries(viewStart).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   if (!entries.length) {
-    list.innerHTML = '<div class="no-entries">No entries yet. Add some hours! ✍️</div>';
-    return;
+    list.innerHTML = '<div class="no-entries">No entries yet. Add some hours! ✍️</div>'; return;
   }
-  list.innerHTML = entries.map(e => `
-    <div class="entry-item">
-      <div class="entry-dot ${e.type === 'Work' ? 'dot-work' : 'dot-leave'}"></div>
-      <div class="entry-info">
-        <div class="entry-main">${e.hours}h · ${e.type}</div>
-        <div class="entry-sub">${e.date}${e.note ? ' · ' + e.note : ''}</div>
-      </div>
-      <button class="entry-delete" data-id="${e.id}" title="Delete">✕</button>
-    </div>
-  `).join('');
-
+  list.innerHTML = entries.map(e => {
+    const cost = e.type === 'Extra' ? ` · ${fmtMoney(e.hours * EXTRA_RATE)}` : '';
+    const badge = e.type === 'Extra' ? '<span class="entry-badge badge-extra">EXTRA</span>' : '';
+    return `
+      <div class="entry-item">
+        <div class="entry-dot dot-${e.type.toLowerCase()}"></div>
+        <div class="entry-info">
+          <div class="entry-main">${e.hours}h${cost} ${badge}</div>
+          <div class="entry-sub">${e.date}${e.note ? ' · ' + e.note : ''}</div>
+        </div>
+        <button class="entry-delete" data-id="${e.id}">✕</button>
+      </div>`;
+  }).join('');
   list.querySelectorAll('.entry-delete').forEach(btn => {
     btn.addEventListener('click', () => {
       pendingDeleteId = btn.dataset.id;
       const e = data.entries.find(x => x.id === pendingDeleteId);
-      document.getElementById('deleteMsg').textContent =
-        e ? `${e.hours}h ${e.type} on ${e.date}` : 'This entry';
+      document.getElementById('deleteMsg').textContent = e ? `${e.hours}h ${e.type} on ${e.date}` : 'This entry';
       document.getElementById('deleteOverlay').classList.add('show');
     });
   });
 }
 
+// ── Billing ───────────────────────────────────────────────────────────────────
+function renderBilling() {
+  const { y, m } = viewMonth;
+  const entries = monthEntries(y, m);
+  const extraH = entries.filter(e => e.type === 'Extra').reduce((s,e) => s + e.hours, 0);
+  const extraSub = extraH * EXTRA_RATE;
+  const key = monthKey(y, m);
+  const fee = data.fees[key] || 0;
+  const total = extraSub + fee;
+
+  const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  document.getElementById('monthLabel').textContent = mo;
+  document.getElementById('billExtraHours').textContent = extraH.toFixed(1) + 'h';
+  document.getElementById('billExtraSubtotal').textContent = fmtMoney(extraSub);
+  document.getElementById('billTotal').textContent = fmtMoney(total);
+
+  const feeInput = document.getElementById('monthlyFeeInput');
+  if (document.activeElement !== feeInput) {
+    feeInput.value = fee > 0 ? fee.toFixed(2) : '';
+  }
+}
+
+function renderExtraLog() {
+  const { y, m } = viewMonth;
+  const extras = monthEntries(y, m)
+    .filter(e => e.type === 'Extra')
+    .sort((a,b) => a.date.localeCompare(b.date));
+  const log = document.getElementById('extraLog');
+  if (!extras.length) {
+    log.innerHTML = '<div class="no-entries">No extra hours this month yet.</div>'; return;
+  }
+  log.innerHTML = extras.map(e => `
+    <div class="extra-item">
+      <div class="extra-date">${fmtShort(new Date(e.date + 'T00:00:00'))}</div>
+      <div class="extra-body">
+        <div class="extra-task">${e.note || '—'}</div>
+        <div class="extra-meta">${e.hours}h @ $${EXTRA_RATE}/hr</div>
+      </div>
+      <div class="extra-cost">${fmtMoney(e.hours * EXTRA_RATE)}</div>
+    </div>
+  `).join('');
+}
+
+// Monthly fee input — save on change
+document.getElementById('monthlyFeeInput').addEventListener('input', () => {
+  const val = parseFloat(document.getElementById('monthlyFeeInput').value) || 0;
+  const key = monthKey(viewMonth.y, viewMonth.m);
+  data.fees[key] = val;
+  save(data);
+  renderBilling();
+});
+
+// Month navigation
+document.getElementById('prevMonth').addEventListener('click', () => {
+  let { y, m } = viewMonth;
+  m--; if (m < 0) { m = 11; y--; }
+  viewMonth = { y, m }; renderBilling(); renderExtraLog();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  let { y, m } = viewMonth;
+  m++; if (m > 11) { m = 0; y++; }
+  viewMonth = { y, m }; renderBilling(); renderExtraLog();
+});
+
 // ── Add entry ─────────────────────────────────────────────────────────────────
 function addEntry(date, hours, type, note) {
   data.entries.push({ id: uid(), date, hours: +parseFloat(hours).toFixed(2), type, note: note || '' });
-  save(data);
-  renderAll();
+  save(data); renderAll();
 }
-
 document.getElementById('addBtn').addEventListener('click', () => {
   const date = document.getElementById('entryDate').value;
   const hours = parseFloat(document.getElementById('entryHours').value);
@@ -737,76 +816,53 @@ document.getElementById('addBtn').addEventListener('click', () => {
   document.getElementById('entryHours').value = '';
   document.getElementById('entryNote').value = '';
 });
-
 function setQuick(h) { document.getElementById('entryHours').value = h; }
 
-// ── Delete confirm ────────────────────────────────────────────────────────────
+// ── Delete ────────────────────────────────────────────────────────────────────
 document.getElementById('cancelDelete').addEventListener('click', () => {
-  document.getElementById('deleteOverlay').classList.remove('show');
-  pendingDeleteId = null;
+  document.getElementById('deleteOverlay').classList.remove('show'); pendingDeleteId = null;
 });
 document.getElementById('confirmDelete').addEventListener('click', () => {
-  if (pendingDeleteId) {
-    data.entries = data.entries.filter(e => e.id !== pendingDeleteId);
-    save(data);
-    pendingDeleteId = null;
-  }
-  document.getElementById('deleteOverlay').classList.remove('show');
-  renderAll();
+  if (pendingDeleteId) { data.entries = data.entries.filter(e => e.id !== pendingDeleteId); save(data); pendingDeleteId = null; }
+  document.getElementById('deleteOverlay').classList.remove('show'); renderAll();
 });
 
-// ── Week navigation ───────────────────────────────────────────────────────────
-document.getElementById('prevWeek').addEventListener('click', () => {
-  viewStart = addDays(viewStart, -7);
-  renderAll();
-});
-document.getElementById('nextWeek').addEventListener('click', () => {
-  viewStart = addDays(viewStart, 7);
-  renderAll();
-});
+// ── Week nav ──────────────────────────────────────────────────────────────────
+document.getElementById('prevWeek').addEventListener('click', () => { viewStart = addDays(viewStart, -7); renderAll(); });
+document.getElementById('nextWeek').addEventListener('click', () => { viewStart = addDays(viewStart, 7); renderAll(); });
 
 // ── Export / Import ───────────────────────────────────────────────────────────
 document.getElementById('exportBtn').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `20h-club-backup-${todayYMD()}.json`;
-  a.click();
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+  a.download = `20h-club-${todayYMD()}.json`; a.click();
 });
-
-document.getElementById('importBtn').addEventListener('click', () => {
-  document.getElementById('importFile').click();
-});
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
 document.getElementById('importFile').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
     try {
-      const imported = JSON.parse(ev.target.result);
-      if (!imported.entries) throw new Error();
-      if (confirm(`Import ${imported.entries.length} entries? This will replace all current data.`)) {
-        data = imported;
-        save(data);
-        renderAll();
-      }
-    } catch { alert('Invalid file. Make sure it\'s a 20h Club export.'); }
+      const imp = JSON.parse(ev.target.result);
+      if (!imp.entries) throw 0;
+      if (confirm(`Import ${imp.entries.length} entries? This replaces all current data.`)) { data = imp; if(!data.fees) data.fees={}; save(data); renderAll(); }
+    } catch { alert('Invalid file.'); }
   };
-  reader.readAsText(file);
-  e.target.value = '';
+  r.readAsText(file); e.target.value = '';
 });
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 document.getElementById('entryDate').value = todayYMD();
 
 function renderAll() {
-  renderWeekLabel();
-  renderRing();
-  renderBars();
-  renderEntries();
+  renderWeekLabel(); renderRing(); renderBars();
+  renderEntries(); renderBilling(); renderExtraLog();
 }
-
 renderAll();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
 </script>
 </body>
 </html>
