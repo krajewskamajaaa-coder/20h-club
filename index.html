@@ -6,40 +6,40 @@
 <title>20h Club</title>
 <style>
   :root {
-    --bg: #f5f4f0;
+    --bg: #fdf4ff;
     --surface: #fff;
-    --surface2: #f0efeb;
-    --border: #e0dfd8;
-    --text: #1a1a18;
-    --text2: #6b6b65;
-    --accent: #2d6a4f;
-    --accent-light: #d8f3dc;
-    --warn: #e76f51;
-    --warn-light: #fde8e1;
-    --ring-bg: #e9e8e2;
-    --ring-done: #2d6a4f;
-    --ring-over: #e76f51;
-    --bar: #2d6a4f;
-    --bar-leave: #74c69d;
-    --shadow: 0 1px 3px rgba(0,0,0,.08);
+    --surface2: #faf0fe;
+    --border: #e9d5ff;
+    --text: #1e1b2e;
+    --text2: #7c6f9a;
+    --accent: #7c3aed;
+    --accent-light: #ede9fe;
+    --warn: #db2777;
+    --warn-light: #fce7f3;
+    --ring-bg: #f3e8ff;
+    --ring-done: #7c3aed;
+    --ring-over: #db2777;
+    --bar: #7c3aed;
+    --bar-leave: #d946ef;
+    --shadow: 0 1px 3px rgba(124,58,237,.1);
   }
   [data-theme="dark"] {
-    --bg: #18181b;
-    --surface: #27272a;
-    --surface2: #1f1f22;
-    --border: #3f3f46;
-    --text: #fafaf9;
-    --text2: #a1a1aa;
-    --accent: #74c69d;
-    --accent-light: #1a3a2a;
-    --warn: #fb923c;
-    --warn-light: #3a1f10;
-    --ring-bg: #3f3f46;
-    --ring-done: #74c69d;
-    --ring-over: #fb923c;
-    --bar: #74c69d;
-    --bar-leave: #52b788;
-    --shadow: 0 1px 3px rgba(0,0,0,.3);
+    --bg: #1a0a2e;
+    --surface: #2d1b4e;
+    --surface2: #231540;
+    --border: #4c2d7a;
+    --text: #fdf4ff;
+    --text2: #c084fc;
+    --accent: #a78bfa;
+    --accent-light: #2e1065;
+    --warn: #f472b6;
+    --warn-light: #500724;
+    --ring-bg: #3b1a5a;
+    --ring-done: #a78bfa;
+    --ring-over: #f472b6;
+    --bar: #a78bfa;
+    --bar-leave: #e879f9;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -308,7 +308,7 @@
     padding: 24px;
     max-width: 320px;
     width: 100%;
-    box-shadow: 0 8px 32px rgba(0,0,0,.2);
+    box-shadow: 0 8px 32px rgba(124,58,237,.2);
   }
   .dialog h3 { font-size: 1.1rem; margin-bottom: 8px; }
   .dialog p { font-size: .9rem; color: var(--text2); margin-bottom: 20px; }
@@ -460,7 +460,9 @@
 <script>
 const STORAGE_KEY = '20h-club-v1';
 const TARGET = 20;
-const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+// Week epoch: Dec 1 2026 — all 7-day periods are anchored to this date
+const EPOCH = new Date(2026, 11, 1); // local time, months are 0-indexed
 
 // ── Storage ──────────────────────────────────────────────────────────────────
 function load() {
@@ -474,14 +476,17 @@ function toYMD(d) {
   const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
   return `${y}-${m}-${day}`;
 }
-function mondayOf(d) {
-  const copy = new Date(d);
-  const dow = copy.getDay(); // 0=Sun
-  const diff = dow === 0 ? -6 : 1 - dow;
-  copy.setDate(copy.getDate() + diff);
-  copy.setHours(0,0,0,0);
-  return copy;
+
+// Returns the start of the 7-day period (anchored to EPOCH) that contains d
+function weekStart(d) {
+  const local = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((local - EPOCH) / 86400000);
+  const weekOffset = Math.floor(diffDays / 7);
+  const start = new Date(EPOCH);
+  start.setDate(EPOCH.getDate() + weekOffset * 7);
+  return start;
 }
+
 function addDays(d, n) {
   const copy = new Date(d);
   copy.setDate(copy.getDate() + n);
@@ -491,26 +496,27 @@ function fmt(d) {
   return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
 }
 function todayYMD() { return toYMD(new Date()); }
+function dayName(d) {
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+}
 
 // ── Seed data (first run only) ───────────────────────────────────────────────
+function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
 function seedIfNeeded(data) {
   if (data.seeded) return;
-  const seed = [
+  data.entries = [...data.entries,
     { id: uid(), date: '2026-12-01', hours: 9, type: 'Work', note: '' },
     { id: uid(), date: '2026-12-02', hours: 8, type: 'Work', note: '' },
   ];
-  data.entries = [...data.entries, ...seed];
   data.seeded = true;
 }
-
-function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
 
 // ── State ────────────────────────────────────────────────────────────────────
 let data = load();
 seedIfNeeded(data);
 save(data);
 
-let viewMonday = mondayOf(new Date());
+let viewStart = weekStart(new Date()); // start of the currently viewed 7-day period
 let pendingDeleteId = null;
 let clockTick = null;
 let overrideStartDate = null;
@@ -529,16 +535,16 @@ document.getElementById('themeBtn').addEventListener('click', () => {
 });
 
 // ── Week helpers ─────────────────────────────────────────────────────────────
-function weekEntries(monday) {
-  const days = Array.from({length:7}, (_,i) => toYMD(addDays(monday, i)));
+function weekEntries(start) {
+  const days = Array.from({length:7}, (_,i) => toYMD(addDays(start, i)));
   return data.entries.filter(e => days.includes(e.date));
 }
-function weekTotal(monday) {
-  return weekEntries(monday).reduce((s,e) => s + e.hours, 0);
+function weekTotal(start) {
+  return weekEntries(start).reduce((s,e) => s + e.hours, 0);
 }
 
 // ── Ring ─────────────────────────────────────────────────────────────────────
-const CIRCUMFERENCE = 2 * Math.PI * 66; // 414.69
+const CIRCUMFERENCE = 2 * Math.PI * 66;
 
 function getMessage(done, isCurrentWeek) {
   if (!isCurrentWeek) return '';
@@ -551,28 +557,24 @@ function getMessage(done, isCurrentWeek) {
 }
 
 function renderRing() {
-  const isCurrentWeek = toYMD(viewMonday) === toYMD(mondayOf(new Date()));
-  let done = weekTotal(viewMonday);
+  const isCurrentWeek = toYMD(viewStart) === toYMD(weekStart(new Date()));
+  let done = weekTotal(viewStart);
 
-  // Add live clock time if running and in current week
   if (data.clock && isCurrentWeek) {
-    const elapsed = (Date.now() - data.clock.startMs) / 3600000;
-    done += elapsed;
+    done += (Date.now() - data.clock.startMs) / 3600000;
   }
 
   const pct = Math.min(done / TARGET, 1);
   const over = done > TARGET;
   const circle = document.getElementById('ringCircle');
-  const offset = CIRCUMFERENCE * (1 - pct);
-  circle.style.strokeDashoffset = offset;
+  circle.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
   circle.style.stroke = over ? 'var(--ring-over)' : 'var(--ring-done)';
 
   document.getElementById('ringHours').textContent = done.toFixed(1) + 'h';
-  const left = TARGET - done;
   if (over) {
     document.getElementById('ringLabel').textContent = `${(done - TARGET).toFixed(1)}h over target`;
   } else {
-    document.getElementById('ringLabel').textContent = `${left.toFixed(1)}h left`;
+    document.getElementById('ringLabel').textContent = `${(TARGET - done).toFixed(1)}h left`;
   }
   document.getElementById('ringMessage').textContent = getMessage(done, isCurrentWeek);
 }
@@ -623,19 +625,13 @@ function stopClock() {
 
 function beginTick() {
   if (clockTick) return;
-  clockTick = setInterval(() => {
-    renderClock();
-    renderRing();
-  }, 1000);
+  clockTick = setInterval(() => { renderClock(); renderRing(); }, 1000);
 }
 
 document.getElementById('startBtn').addEventListener('click', startClock);
 document.getElementById('stopBtn').addEventListener('click', stopClock);
-
-// Resume tick if clock was running
 if (data.clock) beginTick();
 
-// Override dialog
 document.getElementById('cancelOverride').addEventListener('click', () => {
   document.getElementById('hoursOverlay').classList.remove('show');
   overrideStartDate = null;
@@ -654,20 +650,17 @@ function renderBars() {
   grid.innerHTML = '';
   const todayStr = todayYMD();
 
-  // Max for scaling: at least 8h
   const dayTotals = Array.from({length:7}, (_,i) => {
-    const date = toYMD(addDays(viewMonday, i));
+    const date = toYMD(addDays(viewStart, i));
     return data.entries.filter(e => e.date === date).reduce((s,e) => s + e.hours, 0);
   });
   const maxH = Math.max(8, ...dayTotals);
 
   for (let i = 0; i < 7; i++) {
-    const date = toYMD(addDays(viewMonday, i));
+    const d = addDays(viewStart, i);
+    const date = toYMD(d);
     const isToday = date === todayStr;
     const total = dayTotals[i];
-    const pct = (total / maxH) * 100;
-
-    // Split by type for colour
     const workH = data.entries.filter(e => e.date === date && e.type === 'Work').reduce((s,e) => s+e.hours, 0);
     const leaveH = data.entries.filter(e => e.date === date && e.type === 'Leave').reduce((s,e) => s+e.hours, 0);
     const workPct = (workH / maxH) * 100;
@@ -681,7 +674,7 @@ function renderBars() {
         <div class="bar-fill" style="height:${leavePct}%;background:var(--bar-leave);bottom:${workPct}%"></div>
         <div class="bar-fill" style="height:${workPct}%;background:var(--bar)"></div>
       </div>
-      <div class="bar-day">${DAYS[i]}</div>
+      <div class="bar-day">${dayName(d)}</div>
     `;
     grid.appendChild(col);
   }
@@ -689,9 +682,9 @@ function renderBars() {
 
 // ── Week label ────────────────────────────────────────────────────────────────
 function renderWeekLabel() {
-  const sun = addDays(viewMonday, 6);
-  const isCurrentWeek = toYMD(viewMonday) === toYMD(mondayOf(new Date()));
-  const label = `${fmt(viewMonday)} – ${fmt(sun)}`;
+  const end = addDays(viewStart, 6);
+  const isCurrentWeek = toYMD(viewStart) === toYMD(weekStart(new Date()));
+  const label = `${fmt(viewStart)} – ${fmt(end)}`;
   document.getElementById('weekLabel').innerHTML =
     isCurrentWeek ? `<span>This week</span> · ${label}` : label;
 }
@@ -699,7 +692,7 @@ function renderWeekLabel() {
 // ── Entry list ────────────────────────────────────────────────────────────────
 function renderEntries() {
   const list = document.getElementById('entryList');
-  const entries = weekEntries(viewMonday).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const entries = weekEntries(viewStart).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   if (!entries.length) {
     list.innerHTML = '<div class="no-entries">No entries yet. Add some hours! ✍️</div>';
     return;
@@ -745,9 +738,7 @@ document.getElementById('addBtn').addEventListener('click', () => {
   document.getElementById('entryNote').value = '';
 });
 
-function setQuick(h) {
-  document.getElementById('entryHours').value = h;
-}
+function setQuick(h) { document.getElementById('entryHours').value = h; }
 
 // ── Delete confirm ────────────────────────────────────────────────────────────
 document.getElementById('cancelDelete').addEventListener('click', () => {
@@ -766,11 +757,11 @@ document.getElementById('confirmDelete').addEventListener('click', () => {
 
 // ── Week navigation ───────────────────────────────────────────────────────────
 document.getElementById('prevWeek').addEventListener('click', () => {
-  viewMonday = addDays(viewMonday, -7);
+  viewStart = addDays(viewStart, -7);
   renderAll();
 });
 document.getElementById('nextWeek').addEventListener('click', () => {
-  viewMonday = addDays(viewMonday, 7);
+  viewStart = addDays(viewStart, 7);
   renderAll();
 });
 
@@ -805,10 +796,9 @@ document.getElementById('importFile').addEventListener('change', e => {
   e.target.value = '';
 });
 
-// ── Init date input ───────────────────────────────────────────────────────────
+// ── Init ──────────────────────────────────────────────────────────────────────
 document.getElementById('entryDate').value = todayYMD();
 
-// ── Render all ────────────────────────────────────────────────────────────────
 function renderAll() {
   renderWeekLabel();
   renderRing();
