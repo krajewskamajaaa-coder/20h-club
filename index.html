@@ -1047,7 +1047,12 @@ function renderAll() {
 renderAll();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js');
+  // Unregister any old service workers first, then register fresh
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    Promise.all(regs.map(r => r.unregister())).then(() => {
+      navigator.serviceWorker.register('/sw.js');
+    });
+  });
 }
 </script>
 </body>
