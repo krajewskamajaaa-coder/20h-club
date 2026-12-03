@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>20h Club</title>
+<title>21h Club</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#7c3aed">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="20h Club">
+<meta name="apple-mobile-web-app-title" content="21h Club">
 <link rel="apple-touch-icon" href="/icon.svg">
 <style>
   :root {
@@ -272,6 +272,42 @@
   .extra-meta { font-size: .75rem; color: var(--text2); margin-top: 2px; }
   .extra-cost { font-size: .88rem; font-weight: 800; color: var(--extra); white-space: nowrap; }
 
+  /* Top monthly bar */
+  .top-month-bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .top-month-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .8rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+  .top-month-bar-labels span:first-child { color: var(--accent); }
+  .top-month-bar-labels span:nth-child(2) { color: var(--text2); font-weight: 600; font-size: .75rem; }
+  .top-month-bar-labels span:last-child { color: var(--text2); }
+  .top-month-bar-labels span.urgent { color: #ef4444; }
+  .top-month-bar-track {
+    width: 100%;
+    height: 18px;
+    background: var(--ring-bg);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .top-month-bar-fill {
+    height: 100%;
+    border-radius: 20px;
+    transition: width .6s ease, background .6s ease;
+    min-width: 0;
+  }
+
   /* Quick log */
   .quick-log-card { padding: 16px 20px; }
   .quick-log-row { display: flex; gap: 8px; }
@@ -378,11 +414,23 @@
 <div class="app">
 
   <header>
-    <h1>20h Club 🌸</h1>
+    <h1>21h Club 🌸</h1>
     <div class="header-actions">
       <button class="icon-btn" id="themeBtn">🌙</button>
     </div>
   </header>
+
+  <!-- Monthly progress bar — top of page -->
+  <div class="top-month-bar-wrap">
+    <div class="top-month-bar-labels">
+      <span id="topBarHoursDone">0h done</span>
+      <span id="topBarTitle">December · 0 / 84h</span>
+      <span id="topBarHoursLeft">84h left</span>
+    </div>
+    <div class="top-month-bar-track">
+      <div class="top-month-bar-fill" id="topMonthBarFill" style="width:0%"></div>
+    </div>
+  </div>
 
   <!-- Ring -->
   <div class="card ring-card">
@@ -394,7 +442,7 @@
       </svg>
       <div class="ring-center">
         <div class="ring-hours" id="ringHours">0h</div>
-        <div class="ring-label" id="ringLabel">of 20h done</div>
+        <div class="ring-label" id="ringLabel">of 21h done</div>
       </div>
     </div>
     <div class="ring-message" id="ringMessage">Let's get it. 🚀</div>
@@ -888,6 +936,41 @@ document.getElementById('nextMonth').addEventListener('click', () => {
   viewMonth = { y, m }; renderBilling(); renderExtraLog();
 });
 
+// ── Top monthly bar ───────────────────────────────────────────────────────────
+function topBarColor(pct) {
+  // green-purple → amber → orange → red as pct rises toward 100
+  if (pct < 50)  return 'linear-gradient(90deg,#7c3aed,#a855f7)';
+  if (pct < 70)  return 'linear-gradient(90deg,#a855f7,#f59e0b)';
+  if (pct < 85)  return 'linear-gradient(90deg,#f59e0b,#f97316)';
+  if (pct < 95)  return 'linear-gradient(90deg,#f97316,#ef4444)';
+  return 'linear-gradient(90deg,#ef4444,#b91c1c)';
+}
+function renderTopBar() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const entries = monthEntries(y, m);
+  const totalH = entries.reduce((s,e) => s + e.hours, 0);
+  const weeks = weeksInMonth(y, m);
+  const monthTarget = weeks * TARGET;
+  const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
+  const remaining = monthTarget - totalH;
+  const mo = now.toLocaleDateString('en-US', { month: 'long' });
+
+  document.getElementById('topBarHoursDone').textContent = `${Number.isInteger(totalH) ? totalH : totalH.toFixed(1)}h done`;
+  document.getElementById('topBarTitle').textContent = `${mo} · ${totalH % 1 === 0 ? totalH : totalH.toFixed(1)} / ${monthTarget}h`;
+  const leftEl = document.getElementById('topBarHoursLeft');
+  if (remaining > 0) {
+    leftEl.textContent = `${remaining % 1 === 0 ? remaining : remaining.toFixed(1)}h left`;
+    leftEl.className = pct >= 85 ? 'urgent' : '';
+  } else {
+    leftEl.textContent = `+${Math.abs(remaining).toFixed(1)}h over 🎉`;
+    leftEl.className = '';
+  }
+  const fill = document.getElementById('topMonthBarFill');
+  fill.style.width = pct + '%';
+  fill.style.background = topBarColor(pct);
+}
+
 // ── Quick log ─────────────────────────────────────────────────────────────────
 function quickLog(h) {
   addEntry(todayYMD(), h, 'Work', '');
@@ -958,7 +1041,7 @@ document.getElementById('importFile').addEventListener('change', e => {
 document.getElementById('entryDate').value = todayYMD();
 
 function renderAll() {
-  renderWeekLabel(); renderRing(); renderBars();
+  renderTopBar(); renderWeekLabel(); renderRing(); renderBars();
   renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog();
 }
 renderAll();
