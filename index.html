@@ -291,6 +291,32 @@
   .extra-meta { font-size: .75rem; color: var(--text2); margin-top: 2px; }
   .extra-cost { font-size: .88rem; font-weight: 800; color: var(--extra); white-space: nowrap; }
 
+  /* Quick log */
+  .quick-log-card { padding: 16px 20px; }
+  .quick-log-row { display: flex; gap: 8px; }
+  .qlog-btn {
+    flex: 1; padding: 13px 6px;
+    background: var(--accent-light); border: 1.5px solid var(--border);
+    border-radius: 12px; font-size: 1rem; font-weight: 800;
+    cursor: pointer; color: var(--accent);
+    transition: background .15s, transform .1s;
+    min-height: 48px;
+  }
+  .qlog-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .qlog-btn:active { transform: scale(.95); }
+  .qlog-today-total {
+    font-size: .82rem; color: var(--text2); margin-top: 10px; text-align: center;
+    min-height: 18px;
+  }
+
+  /* Monthly bar */
+  .month-hours-bar { margin-bottom: 16px; }
+  .month-bar-info { display: flex; justify-content: space-between; align-items: baseline; font-size: .88rem; font-weight: 700; margin-bottom: 7px; }
+  .month-bar-info span:last-child { font-size: .78rem; font-weight: 500; color: var(--text2); }
+  .month-bar-track { height: 11px; background: var(--ring-bg); border-radius: 20px; overflow: hidden; }
+  .month-bar-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--accent), var(--warn)); transition: width .5s ease; min-width: 0; }
+  .month-bar-sub { font-size: .75rem; color: var(--text2); margin-top: 6px; }
+
   /* IO */
   .io-row { display: flex; gap: 8px; margin-bottom: 24px; }
   .io-btn {
@@ -375,6 +401,19 @@
     <div class="clock-running" id="clockRunning"></div>
   </div>
 
+  <!-- Quick log today -->
+  <div class="card quick-log-card">
+    <div class="card-title">⚡ Quick log for today</div>
+    <div class="quick-log-row" id="quickLogRow">
+      <button class="qlog-btn" onclick="quickLog(1)">+1h</button>
+      <button class="qlog-btn" onclick="quickLog(2)">+2h</button>
+      <button class="qlog-btn" onclick="quickLog(4)">+4h</button>
+      <button class="qlog-btn" onclick="quickLog(6)">+6h</button>
+      <button class="qlog-btn" onclick="quickLog(8)">+8h</button>
+    </div>
+    <div class="qlog-today-total" id="qlogTodayTotal"></div>
+  </div>
+
   <!-- Week nav -->
   <div class="week-nav">
     <button class="nav-btn" id="prevWeek">‹</button>
@@ -438,6 +477,18 @@
       <button class="nav-btn" id="prevMonth">‹</button>
       <div class="month-label" id="monthLabel"></div>
       <button class="nav-btn" id="nextMonth">›</button>
+    </div>
+
+    <!-- Monthly hours progress bar -->
+    <div class="month-hours-bar">
+      <div class="month-bar-info">
+        <span id="monthHoursDone">0h done</span>
+        <span id="monthHoursTarget">/ 80h target</span>
+      </div>
+      <div class="month-bar-track">
+        <div class="month-bar-fill" id="monthBarFill" style="width:0%"></div>
+      </div>
+      <div class="month-bar-sub" id="monthBarSub"></div>
     </div>
 
     <div class="billing-row">
@@ -580,6 +631,22 @@ function weekEntries(start) {
 function weekTotal(start) { return weekEntries(start).reduce((s,e) => s + e.hours, 0); }
 
 // ── Month helpers ─────────────────────────────────────────────────────────────
+function weeksInMonth(y, m) {
+  const monthStart = new Date(y, m, 1);
+  const monthEnd = new Date(y, m + 1, 0);
+  const diffDays = Math.round((monthStart - EPOCH) / 86400000);
+  const firstOffset = Math.ceil(diffDays / 7);
+  let count = 0;
+  let d = new Date(EPOCH);
+  d.setDate(EPOCH.getDate() + firstOffset * 7);
+  while (d <= monthEnd) {
+    if (d >= monthStart) count++;
+    d = new Date(d);
+    d.setDate(d.getDate() + 7);
+  }
+  return count;
+}
+
 function monthEntries(y, m) {
   return data.entries.filter(e => {
     const d = new Date(e.date + 'T00:00:00');
@@ -741,13 +808,24 @@ function renderBilling() {
   const { y, m } = viewMonth;
   const entries = monthEntries(y, m);
   const extraH = entries.filter(e => e.type === 'Extra').reduce((s,e) => s + e.hours, 0);
+  const totalH = entries.reduce((s,e) => s + e.hours, 0);
   const extraSub = extraH * EXTRA_RATE;
   const key = monthKey(y, m);
   const fee = data.fees[key] || 0;
   const total = extraSub + fee;
+  const weeks = weeksInMonth(y, m);
+  const monthTarget = weeks * TARGET;
+  const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
+  const remaining = monthTarget - totalH;
 
   const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   document.getElementById('monthLabel').textContent = mo;
+  document.getElementById('monthHoursDone').textContent = `${totalH.toFixed(1)}h done`;
+  document.getElementById('monthHoursTarget').textContent = `/ ${monthTarget}h target (${weeks} wks × 20h)`;
+  document.getElementById('monthBarFill').style.width = pct + '%';
+  document.getElementById('monthBarSub').textContent = remaining > 0
+    ? `${remaining.toFixed(1)}h to go this month`
+    : `${Math.abs(remaining).toFixed(1)}h over monthly target 🎉`;
   document.getElementById('billExtraHours').textContent = extraH.toFixed(1) + 'h';
   document.getElementById('billExtraSubtotal').textContent = fmtMoney(extraSub);
   document.getElementById('billTotal').textContent = fmtMoney(total);
@@ -799,6 +877,21 @@ document.getElementById('nextMonth').addEventListener('click', () => {
   m++; if (m > 11) { m = 0; y++; }
   viewMonth = { y, m }; renderBilling(); renderExtraLog();
 });
+
+// ── Quick log ─────────────────────────────────────────────────────────────────
+function quickLog(h) {
+  addEntry(todayYMD(), h, 'Work', '');
+}
+function renderQuickLog() {
+  const today = todayYMD();
+  const total = data.entries.filter(e => e.date === today).reduce((s,e) => s + e.hours, 0);
+  const el = document.getElementById('qlogTodayTotal');
+  if (total > 0) {
+    el.textContent = `Today so far: ${total}h logged`;
+  } else {
+    el.textContent = 'Nothing logged yet today — tap to add hours';
+  }
+}
 
 // ── Add entry ─────────────────────────────────────────────────────────────────
 function addEntry(date, hours, type, note) {
@@ -856,7 +949,7 @@ document.getElementById('entryDate').value = todayYMD();
 
 function renderAll() {
   renderWeekLabel(); renderRing(); renderBars();
-  renderEntries(); renderBilling(); renderExtraLog();
+  renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog();
 }
 renderAll();
 
