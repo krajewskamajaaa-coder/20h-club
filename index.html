@@ -254,25 +254,6 @@
     padding: 12px 0 0;
     font-size: 1.05rem; font-weight: 800;
   }
-  .billing-fee-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 0; border-bottom: 1px solid var(--border);
-    gap: 12px;
-  }
-  .fee-input {
-    background: var(--surface2);
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: .9rem;
-    font-weight: 700;
-    color: var(--text);
-    outline: none;
-    width: 110px;
-    text-align: right;
-    transition: border-color .15s;
-  }
-  .fee-input:focus { border-color: var(--accent); }
   .month-nav {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 14px;
@@ -535,9 +516,9 @@
       <span class="billing-label">Extra subtotal</span>
       <span class="billing-value" id="billExtraSubtotal">$0.00</span>
     </div>
-    <div class="billing-fee-row">
+    <div class="billing-row">
       <span class="billing-label">Monthly retainer</span>
-      <input class="fee-input" type="number" id="monthlyFeeInput" placeholder="$0.00" min="0" step="0.01"/>
+      <span class="billing-value">$4,500.00</span>
     </div>
     <div class="billing-total">
       <span>Total due</span>
@@ -588,6 +569,7 @@
 <script>
 const STORAGE_KEY = '20h-club-v1';
 const EXTRA_RATE = 55;
+const MONTHLY_RETAINER = 4500;
 const TARGET = 21;
 const EPOCH = new Date(2026, 11, 1); // Dec 1 2026, local time
 
@@ -842,9 +824,7 @@ function renderBilling() {
   const extraH = entries.filter(e => e.type === 'Extra').reduce((s,e) => s + e.hours, 0);
   const totalH = entries.reduce((s,e) => s + e.hours, 0);
   const extraSub = extraH * EXTRA_RATE;
-  const key = monthKey(y, m);
-  const fee = data.fees[key] || 0;
-  const total = extraSub + fee;
+  const total = extraSub + MONTHLY_RETAINER;
   const weeks = weeksInMonth(y, m);
   const monthTarget = weeks * TARGET;
   const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
@@ -895,15 +875,6 @@ function renderExtraLog() {
     </div>
   `).join('');
 }
-
-// Monthly fee input — save on change
-document.getElementById('monthlyFeeInput').addEventListener('input', () => {
-  const val = parseFloat(document.getElementById('monthlyFeeInput').value) || 0;
-  const key = monthKey(viewMonth.y, viewMonth.m);
-  data.fees[key] = val;
-  save(data);
-  renderBilling();
-});
 
 // Month navigation
 document.getElementById('prevMonth').addEventListener('click', () => {
