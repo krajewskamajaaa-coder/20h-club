@@ -310,12 +310,35 @@
   }
 
   /* Monthly bar */
-  .month-hours-bar { margin-bottom: 16px; }
-  .month-bar-info { display: flex; justify-content: space-between; align-items: baseline; font-size: .88rem; font-weight: 700; margin-bottom: 7px; }
-  .month-bar-info span:last-child { font-size: .78rem; font-weight: 500; color: var(--text2); }
-  .month-bar-track { height: 11px; background: var(--ring-bg); border-radius: 20px; overflow: hidden; }
-  .month-bar-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--accent), var(--warn)); transition: width .5s ease; min-width: 0; }
-  .month-bar-sub { font-size: .75rem; color: var(--text2); margin-top: 6px; }
+  .month-hours-bar { margin-bottom: 20px; }
+  .month-bar-labels {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 8px;
+  }
+  .month-bar-done { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+  .month-bar-done span { font-size: .8rem; font-weight: 600; color: var(--text2); margin-left: 2px; }
+  .month-bar-right { text-align: right; }
+  .month-bar-left-label { font-size: .72rem; font-weight: 600; color: var(--text2); margin-top: 2px; }
+  .month-bar-target { font-size: .88rem; font-weight: 700; }
+  .month-bar-left-label2 { font-size: .72rem; font-weight: 600; color: var(--text2); margin-top: 2px; }
+  .month-bar-track {
+    height: 22px; background: var(--ring-bg); border-radius: 20px;
+    overflow: hidden; position: relative;
+  }
+  .month-bar-fill {
+    height: 100%; border-radius: 20px;
+    background: linear-gradient(90deg, #7c3aed, #db2777);
+    transition: width .5s ease; min-width: 0; position: relative;
+  }
+  .month-bar-tick {
+    position: absolute; top: 0; height: 100%; width: 2px;
+    background: rgba(255,255,255,.35);
+  }
+  .month-bar-remaining {
+    display: flex; justify-content: space-between;
+    margin-top: 7px; font-size: .78rem; color: var(--text2); font-weight: 600;
+  }
+  .month-bar-remaining .over { color: var(--warn); }
 
   /* IO */
   .io-row { display: flex; gap: 8px; margin-bottom: 24px; }
@@ -481,14 +504,23 @@
 
     <!-- Monthly hours progress bar -->
     <div class="month-hours-bar">
-      <div class="month-bar-info">
-        <span id="monthHoursDone">0h done</span>
-        <span id="monthHoursTarget">/ 80h target</span>
+      <div class="month-bar-labels">
+        <div>
+          <div class="month-bar-done" id="monthHoursDone">0<span>h done</span></div>
+          <div class="month-bar-left-label" id="monthHoursTarget">of 84h target</div>
+        </div>
+        <div class="month-bar-right">
+          <div class="month-bar-target" id="monthHoursLeft">84h left</div>
+          <div class="month-bar-left-label2" id="monthHoursLeftLabel">remaining this month</div>
+        </div>
       </div>
       <div class="month-bar-track">
         <div class="month-bar-fill" id="monthBarFill" style="width:0%"></div>
       </div>
-      <div class="month-bar-sub" id="monthBarSub"></div>
+      <div class="month-bar-remaining">
+        <span id="monthBarPct">0% there</span>
+        <span id="monthBarSub"></span>
+      </div>
     </div>
 
     <div class="billing-row">
@@ -556,7 +588,7 @@
 <script>
 const STORAGE_KEY = '20h-club-v1';
 const EXTRA_RATE = 55;
-const TARGET = 20;
+const TARGET = 21;
 const EPOCH = new Date(2026, 11, 1); // Dec 1 2026, local time
 
 // ── Storage ──────────────────────────────────────────────────────────────────
@@ -820,12 +852,19 @@ function renderBilling() {
 
   const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   document.getElementById('monthLabel').textContent = mo;
-  document.getElementById('monthHoursDone').textContent = `${totalH.toFixed(1)}h done`;
-  document.getElementById('monthHoursTarget').textContent = `/ ${monthTarget}h target (${weeks} wks × 20h)`;
+  document.getElementById('monthHoursDone').innerHTML = `${Number.isInteger(totalH) ? totalH : totalH.toFixed(1)}<span>h done</span>`;
+  document.getElementById('monthHoursTarget').textContent = `of ${monthTarget}h target (${weeks} wks × ${TARGET}h)`;
   document.getElementById('monthBarFill').style.width = pct + '%';
-  document.getElementById('monthBarSub').textContent = remaining > 0
-    ? `${remaining.toFixed(1)}h to go this month`
-    : `${Math.abs(remaining).toFixed(1)}h over monthly target 🎉`;
+  if (remaining > 0) {
+    document.getElementById('monthHoursLeft').textContent = remaining.toFixed(1) + 'h left';
+    document.getElementById('monthHoursLeftLabel').textContent = 'remaining this month';
+    document.getElementById('monthBarSub').textContent = '';
+  } else {
+    document.getElementById('monthHoursLeft').innerHTML = `<span class="over">+${Math.abs(remaining).toFixed(1)}h over 🎉</span>`;
+    document.getElementById('monthHoursLeftLabel').textContent = 'monthly target hit!';
+    document.getElementById('monthBarSub').innerHTML = `<span class="over">Over by ${Math.abs(remaining).toFixed(1)}h</span>`;
+  }
+  document.getElementById('monthBarPct').textContent = `${Math.round(pct)}% there`;
   document.getElementById('billExtraHours').textContent = extraH.toFixed(1) + 'h';
   document.getElementById('billExtraSubtotal').textContent = fmtMoney(extraSub);
   document.getElementById('billTotal').textContent = fmtMoney(total);
