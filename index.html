@@ -844,7 +844,7 @@ function stopClock() {
 }
 function beginTick() {
   if (clockTick) return;
-  clockTick = setInterval(() => { renderClock(); renderRing(); }, 1000);
+  clockTick = setInterval(() => { renderClock(); renderRing(); renderTopBar(); }, 1000);
 }
 document.getElementById('startBtn').addEventListener('click', startClock);
 document.getElementById('stopBtn').addEventListener('click', stopClock);
@@ -1018,7 +1018,13 @@ function renderTopBar() {
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
   const entries = monthEntries(y, m);
-  const totalH = entries.reduce((s,e) => s + e.hours, 0);
+  let totalH = entries.reduce((s,e) => s + e.hours, 0);
+  if (data.clock) {
+    const clockDate = new Date(data.clock.startMs);
+    if (clockDate.getFullYear() === y && clockDate.getMonth() === m) {
+      totalH += (Date.now() - data.clock.startMs) / 3600000;
+    }
+  }
   const weeks = weeksInMonth(y, m);
   const monthTarget = weeks * TARGET;
   const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
