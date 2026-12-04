@@ -408,10 +408,56 @@
     .form-row { flex-direction: column; }
     .form-field { min-width: 0; }
   }
+  /* Password gate */
+  .gate {
+    position: fixed; inset: 0; z-index: 999;
+    background: var(--bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='140' viewBox='0 0 90 140'%3E%3Cg opacity='0.17'%3E%3Crect x='44' y='50' width='2' height='78' rx='1' fill='%238b5cf6'/%3E%3Cellipse cx='35' cy='98' rx='4' ry='7' transform='rotate(-28 35 98)' fill='%23a78bfa'/%3E%3Cellipse cx='55' cy='98' rx='4' ry='7' transform='rotate(28 55 98)' fill='%23a78bfa'/%3E%3Cellipse cx='34' cy='85' rx='3.5' ry='6.5' transform='rotate(-28 34 85)' fill='%238b5cf6'/%3E%3Cellipse cx='56' cy='85' rx='3.5' ry='6.5' transform='rotate(28 56 85)' fill='%238b5cf6'/%3E%3Cellipse cx='34' cy='73' rx='3' ry='6' transform='rotate(-28 34 73)' fill='%237c3aed'/%3E%3Cellipse cx='56' cy='73' rx='3' ry='6' transform='rotate(28 56 73)' fill='%237c3aed'/%3E%3Cellipse cx='35' cy='62' rx='2.5' ry='5.5' transform='rotate(-25 35 62)' fill='%236d28d9'/%3E%3Cellipse cx='55' cy='62' rx='2.5' ry='5.5' transform='rotate(25 55 62)' fill='%236d28d9'/%3E%3Cellipse cx='37' cy='53' rx='2' ry='5' transform='rotate(-15 37 53)' fill='%235b21b6'/%3E%3Cellipse cx='53' cy='53' rx='2' ry='5' transform='rotate(15 53 53)' fill='%235b21b6'/%3E%3Cellipse cx='45' cy='47' rx='2' ry='5' fill='%235b21b6'/%3E%3Cellipse cx='37' cy='108' rx='9' ry='3' transform='rotate(-45 37 108)' fill='%238b5cf6' opacity='0.5'/%3E%3Cellipse cx='53' cy='108' rx='9' ry='3' transform='rotate(45 53 108)' fill='%238b5cf6' opacity='0.5'/%3E%3C/g%3E%3C/svg%3E");
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .gate-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 36px 28px; width: 100%; max-width: 340px;
+    box-shadow: 0 12px 40px rgba(124,58,237,.2); text-align: center;
+  }
+  .gate-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+  .gate-sub { font-size: .9rem; color: var(--text2); margin-bottom: 28px; }
+  .gate-input {
+    width: 100%; padding: 13px 16px; font-size: 16px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 12px; color: var(--text); outline: none;
+    text-align: center; letter-spacing: .08em; margin-bottom: 14px;
+    font-family: inherit; transition: border-color .15s;
+  }
+  .gate-input:focus { border-color: var(--accent); }
+  .gate-btn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, #7c3aed, #db2777);
+    color: #fff; border: none; border-radius: 12px;
+    font-size: 1rem; font-weight: 800; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .gate-btn:hover { opacity: .9; }
+  .gate-error {
+    font-size: .82rem; color: var(--warn); margin-top: 10px;
+    min-height: 18px; font-weight: 600;
+  }
 </style>
 </head>
 <body>
-<div class="app">
+
+<!-- Password gate -->
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <div class="gate-title">21h Club 🌸</div>
+    <div class="gate-sub">Enter your password to continue</div>
+    <input class="gate-input" type="password" id="gateInput" placeholder="••••••••••••••" autocomplete="current-password"/>
+    <button class="gate-btn" id="gateBtn">Enter</button>
+    <div class="gate-error" id="gateError"></div>
+  </div>
+</div>
+
+<div class="app" id="mainApp" style="display:none">
 
   <header>
     <h1>21h Club 🌸</h1>
@@ -615,6 +661,33 @@
 </div>
 
 <script>
+// ── Auth gate ─────────────────────────────────────────────────────────────────
+(function() {
+  const PASS = 'Majaconsulting';
+  const AUTH_KEY = '21hclub-auth';
+  const gate = document.getElementById('gate');
+  const app  = document.getElementById('mainApp');
+
+  function unlock() { gate.style.display = 'none'; app.style.display = ''; }
+
+  if (sessionStorage.getItem(AUTH_KEY) === '1') { unlock(); return; }
+
+  document.getElementById('gateBtn').addEventListener('click', attempt);
+  document.getElementById('gateInput').addEventListener('keydown', e => { if (e.key === 'Enter') attempt(); });
+
+  function attempt() {
+    const val = document.getElementById('gateInput').value;
+    if (val === PASS) {
+      sessionStorage.setItem(AUTH_KEY, '1');
+      unlock();
+    } else {
+      document.getElementById('gateError').textContent = 'Wrong password. Try again.';
+      document.getElementById('gateInput').value = '';
+      document.getElementById('gateInput').focus();
+    }
+  }
+})();
+
 const STORAGE_KEY = '20h-club-v1';
 const EXTRA_RATE = 55;
 const MONTHLY_RETAINER = 4500;
