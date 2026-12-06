@@ -723,6 +723,15 @@ function dayName(d) { return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDa
 function monthKey(y, m) { return `${y}-${String(m+1).padStart(2,'0')}`; }
 function fmtMoney(n) { return '$' + n.toFixed(2); }
 function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function fmtH(h) {
+  if (!h || h <= 0) return '0h';
+  const totalMin = Math.round(h * 60);
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  if (hrs === 0) return `${mins}min`;
+  if (mins === 0) return `${hrs}h`;
+  return `${hrs}h ${mins}min`;
+}
 
 // ── Seed ─────────────────────────────────────────────────────────────────────
 function seedIfNeeded(d) {
@@ -803,10 +812,10 @@ function renderRing() {
   const over = done > TARGET;
   document.getElementById('ringCircle').style.strokeDashoffset = CIRCUMFERENCE * (1 - Math.min(done / TARGET, 1));
   document.getElementById('ringCircle').style.stroke = over ? 'var(--ring-over)' : 'var(--ring-done)';
-  document.getElementById('ringHours').textContent = done.toFixed(1) + 'h';
+  document.getElementById('ringHours').textContent = fmtH(done);
   document.getElementById('ringLabel').textContent = over
-    ? `${(done - TARGET).toFixed(1)}h over target`
-    : `${(TARGET - done).toFixed(1)}h left`;
+    ? `${fmtH(done - TARGET)} over target`
+    : `${fmtH(TARGET - done)} left`;
   document.getElementById('ringMessage').textContent = getMessage(done, isCurrent);
 }
 
@@ -918,7 +927,7 @@ function renderEntries() {
       <div class="entry-item">
         <div class="entry-dot dot-${e.type.toLowerCase()}"></div>
         <div class="entry-info">
-          <div class="entry-main">${e.hours}h${cost} ${badge}</div>
+          <div class="entry-main">${fmtH(e.hours)}${cost} ${badge}</div>
           <div class="entry-sub">${e.date}${e.note ? ' · ' + e.note : ''}</div>
         </div>
         <button class="entry-delete" data-id="${e.id}">✕</button>
@@ -949,20 +958,20 @@ function renderBilling() {
 
   const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   document.getElementById('monthLabel').textContent = mo;
-  document.getElementById('monthHoursDone').innerHTML = `${Number.isInteger(totalH) ? totalH : totalH.toFixed(1)}<span>h done</span>`;
-  document.getElementById('monthHoursTarget').textContent = `of ${monthTarget}h target (${weeks} wks × ${TARGET}h)`;
+  document.getElementById('monthHoursDone').innerHTML = `${fmtH(totalH)}<span> done</span>`;
+  document.getElementById('monthHoursTarget').textContent = `of ${fmtH(monthTarget)} target (${weeks} wks × ${TARGET}h)`;
   document.getElementById('monthBarFill').style.width = pct + '%';
   if (remaining > 0) {
-    document.getElementById('monthHoursLeft').textContent = remaining.toFixed(1) + 'h left';
+    document.getElementById('monthHoursLeft').textContent = `${fmtH(remaining)} left`;
     document.getElementById('monthHoursLeftLabel').textContent = 'remaining this month';
     document.getElementById('monthBarSub').textContent = '';
   } else {
-    document.getElementById('monthHoursLeft').innerHTML = `<span class="over">+${Math.abs(remaining).toFixed(1)}h over 🎉</span>`;
+    document.getElementById('monthHoursLeft').innerHTML = `<span class="over">+${fmtH(Math.abs(remaining))} over 🎉</span>`;
     document.getElementById('monthHoursLeftLabel').textContent = 'monthly target hit!';
-    document.getElementById('monthBarSub').innerHTML = `<span class="over">Over by ${Math.abs(remaining).toFixed(1)}h</span>`;
+    document.getElementById('monthBarSub').innerHTML = `<span class="over">Over by ${fmtH(Math.abs(remaining))}</span>`;
   }
   document.getElementById('monthBarPct').textContent = `${Math.round(pct)}% there`;
-  document.getElementById('billExtraHours').textContent = extraH.toFixed(1) + 'h';
+  document.getElementById('billExtraHours').textContent = fmtH(extraH);
   document.getElementById('billExtraSubtotal').textContent = fmtMoney(extraSub);
   document.getElementById('billTotal').textContent = fmtMoney(total);
 
@@ -982,7 +991,7 @@ function renderExtraLog() {
       <div class="extra-date">${fmtShort(new Date(e.date + 'T00:00:00'))}</div>
       <div class="extra-body">
         <div class="extra-task">${e.note || '—'}</div>
-        <div class="extra-meta">${e.hours}h @ $${EXTRA_RATE}/hr</div>
+        <div class="extra-meta">${fmtH(e.hours)} @ $${EXTRA_RATE}/hr</div>
       </div>
       <div class="extra-cost">${fmtMoney(e.hours * EXTRA_RATE)}</div>
     </div>
@@ -1027,14 +1036,14 @@ function renderTopBar() {
   const remaining = monthTarget - totalH;
   const mo = now.toLocaleDateString('en-US', { month: 'long' });
 
-  document.getElementById('topBarHoursDone').textContent = `${Number.isInteger(totalH) ? totalH : totalH.toFixed(1)}h done`;
-  document.getElementById('topBarTitle').textContent = `${mo} · ${totalH % 1 === 0 ? totalH : totalH.toFixed(1)} / ${monthTarget}h`;
+  document.getElementById('topBarHoursDone').textContent = `${fmtH(totalH)} done`;
+  document.getElementById('topBarTitle').textContent = `${mo} · ${fmtH(totalH)} / ${fmtH(monthTarget)}`;
   const leftEl = document.getElementById('topBarHoursLeft');
   if (remaining > 0) {
-    leftEl.textContent = `${remaining % 1 === 0 ? remaining : remaining.toFixed(1)}h left`;
+    leftEl.textContent = `${fmtH(remaining)} left`;
     leftEl.className = pct >= 85 ? 'urgent' : '';
   } else {
-    leftEl.textContent = `+${Math.abs(remaining).toFixed(1)}h over 🎉`;
+    leftEl.textContent = `+${fmtH(Math.abs(remaining))} over 🎉`;
     leftEl.className = '';
   }
   const fill = document.getElementById('topMonthBarFill');
@@ -1051,7 +1060,7 @@ function renderQuickLog() {
   const total = data.entries.filter(e => e.date === today).reduce((s,e) => s + e.hours, 0);
   const el = document.getElementById('qlogTodayTotal');
   if (total > 0) {
-    el.textContent = `Today so far: ${total}h logged`;
+    el.textContent = `Today so far: ${fmtH(total)} logged`;
   } else {
     el.textContent = 'Nothing logged yet today — tap to add hours';
   }
