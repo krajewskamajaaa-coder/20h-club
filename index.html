@@ -358,27 +358,19 @@
   .month-bar-remaining .over { color: var(--warn); }
 
   /* Year breakdown */
-  .year-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
+  .year-grid { display: block; margin-bottom: 12px; }
+  .week-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--border);
   }
-  .year-cell {
-    background: var(--surface2);
-    border-radius: 12px;
-    padding: 10px 8px;
-    border: 1.5px solid var(--border);
-    text-align: center;
-  }
-  .year-cell-current { border-color: var(--accent); background: var(--accent-light); }
-  .year-cell-inactive { opacity: .4; }
-  .year-month { font-size: .78rem; font-weight: 800; }
-  .year-wks  { font-size: .65rem; color: var(--text2); font-weight: 600; }
-  .year-target { font-size: .72rem; font-weight: 700; color: var(--text2); margin: 2px 0; }
-  .year-bar-track { height: 4px; background: var(--ring-bg); border-radius: 2px; margin: 5px 0 4px; }
-  .year-bar-fill { height: 100%; background: var(--bar); border-radius: 2px; transition: width .3s; }
-  .year-done { font-size: .72rem; font-weight: 700; color: var(--accent); }
+  .week-row:last-child { border-bottom: none; }
+  .week-row-current .week-dates { color: var(--accent); font-weight: 800; }
+  .week-dates { font-size: .78rem; font-weight: 600; min-width: 86px; }
+  .week-bar-track { flex: 1; height: 8px; background: var(--ring-bg); border-radius: 4px; overflow: hidden; }
+  .week-bar-fill { height: 100%; background: var(--bar); border-radius: 4px; transition: width .3s; }
+  .week-bar-over { background: var(--ring-over); }
+  .week-hours { font-size: .78rem; font-weight: 700; min-width: 52px; text-align: right; color: var(--accent); }
+  .week-hours.muted { color: var(--text2); font-weight: 400; }
   .year-totals {
     display: flex; justify-content: space-between; align-items: center;
     padding-top: 10px; border-top: 1px solid var(--border);
@@ -1066,35 +1058,45 @@ function renderYearView() {
   const y = viewYear;
   const grid = document.getElementById('yearGrid');
   const now = new Date();
-  const curY = now.getFullYear(), curM = now.getMonth();
+  const curWeekYMD = toYMD(weekStart(now));
   grid.innerHTML = '';
-  let totalTarget = 0, totalDone = 0;
+  let totalDone = 0, weeksShown = 0;
 
-  for (let m = 0; m < 12; m++) {
-    const monthEnd = new Date(y, m + 1, 0);
-    const beforeEpoch = monthEnd < EPOCH;
-    const isCurrent = y === curY && m === curM;
-    const isFuture = y > curY || (y === curY && m > curM);
-    const done = beforeEpoch ? 0 : monthEntries(y, m).reduce((s,e) => s + e.hours, 0);
-    const pct = Math.min(done / MONTHLY_H * 100, 100);
-    const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'short' });
+  let ws = new Date(EPOCH);
+  while (ws.getFullYear() < y) ws = addDays(ws, 7);
 
-    if (!beforeEpoch) { totalTarget += MONTHLY_H; totalDone += done; }
+  while (ws.getFullYear() === y) {
+    const we = addDays(ws, 6);
+    const isCurrent = toYMD(ws) === curWeekYMD;
+    const isFuture = ws > now;
+    const days = Array.from({length:7}, (_,i) => toYMD(addDays(ws, i)));
+    const done = data.entries.filter(e => days.includes(e.date)).reduce((s,e) => s + e.hours, 0);
+    const pct = Math.min(done / TARGET * 100, 100);
+    const over = done > TARGET;
+    if (!isFuture) totalDone += done;
+    weeksShown++;
 
-    const cell = document.createElement('div');
-    cell.className = 'year-cell' + (isCurrent ? ' year-cell-current' : '') + (beforeEpoch ? ' year-cell-inactive' : '');
-    cell.innerHTML = beforeEpoch
-      ? `<div class="year-month">${mo}</div><div class="year-target">—</div>`
-      : `<div class="year-month">${mo}</div>
-         <div class="year-target">84h</div>
-         <div class="year-bar-track"><div class="year-bar-fill" style="width:${pct}%"></div></div>
-         <div class="year-done">${done > 0 ? fmtH(done) : (isFuture ? '' : '0h')}</div>`;
-    grid.appendChild(cell);
+    const dateRange = ws.getMonth() === we.getMonth()
+      ? `${ws.getDate()}–${we.getDate()} ${ws.toLocaleDateString('en-GB', {month:'short'})}`
+      : `${ws.getDate()} ${ws.toLocaleDateString('en-GB', {month:'short'})}–${we.getDate()} ${we.toLocaleDateString('en-GB', {month:'short'})}`;
+
+    const row = document.createElement('div');
+    row.className = 'week-row' + (isCurrent ? ' week-row-current' : '');
+    row.innerHTML = `<div class="week-dates">${dateRange}</div>
+      <div class="week-bar-track"><div class="week-bar-fill${over ? ' week-bar-over' : ''}" style="width:${pct}%"></div></div>
+      <div class="week-hours${isFuture && done === 0 ? ' muted' : ''}">${isFuture && done === 0 ? '—' : fmtH(done)}</div>`;
+    grid.appendChild(row);
+
+    ws = addDays(ws, 7);
+  }
+
+  if (!weeksShown) {
+    grid.innerHTML = `<div style="text-align:center;color:var(--text2);padding:16px 0;font-size:.85rem;">No weeks tracked in ${y}</div>`;
   }
 
   document.getElementById('yearNavLabel').textContent = y;
   document.getElementById('yearDoneTotal').textContent = `${fmtH(totalDone)} done`;
-  document.getElementById('yearTargetTotal').textContent = `of ${totalTarget}h target`;
+  document.getElementById('yearTargetTotal').textContent = `of ${weeksShown * TARGET}h (${weeksShown} wks)`;
 }
 
 document.getElementById('prevYear').addEventListener('click', () => { viewYear--; renderYearView(); });
