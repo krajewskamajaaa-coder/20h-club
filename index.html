@@ -696,13 +696,6 @@
       <span id="yearDoneTotal">0h done</span>
       <span id="yearTargetTotal">of 1092h target</span>
     </div>
-    <div class="holiday-section-title">📌 Bank holidays</div>
-    <div id="holidayList"></div>
-    <div class="holiday-add-row">
-      <input type="date" id="holidayDate"/>
-      <input type="text" id="holidayName" placeholder="e.g. Christmas"/>
-      <button class="btn-holiday-add" id="addHolidayBtn">+ Add</button>
-    </div>
   </div>
 
   <!-- Export / Import -->
@@ -771,6 +764,7 @@ const STORAGE_KEY = '20h-club-v1';
 const EXTRA_RATE = 55;
 const MONTHLY_RETAINER = 4500;
 const TARGET = 21;
+const MONTHLY_H = 84;
 const EPOCH = new Date(2026, 11, 1); // Dec 1 2026, local time
 
 // ── Storage ──────────────────────────────────────────────────────────────────
@@ -825,11 +819,6 @@ function seedIfNeeded(d) {
 // ── State ────────────────────────────────────────────────────────────────────
 let data = load();
 if (!data.fees) data.fees = {};
-if (!data.holidays) data.holidays = [
-  { date: '2026-12-25', name: 'Christmas' },
-  { date: '2026-12-26', name: 'Boxing Day' },
-  { date: '2027-01-01', name: "New Year's Day" }
-];
 seedIfNeeded(data);
 save(data);
 
@@ -859,20 +848,6 @@ function weekEntries(start) {
 function weekTotal(start) { return weekEntries(start).reduce((s,e) => s + e.hours, 0); }
 
 // ── Month helpers ─────────────────────────────────────────────────────────────
-function workDaysInMonth(y, m) {
-  const holidays = new Set((data.holidays || []).map(h => h.date || h));
-  let days = 0;
-  const d = new Date(y, m, 1);
-  while (d.getMonth() === m) {
-    const dow = d.getDay();
-    if (dow !== 0 && dow !== 6 && !holidays.has(toYMD(d))) days++;
-    d.setDate(d.getDate() + 1);
-  }
-  return days;
-}
-function monthlyTarget(y, m) {
-  return Math.round(workDaysInMonth(y, m) * TARGET / 5);
-}
 
 function monthEntries(y, m) {
   return data.entries.filter(e => {
@@ -1038,15 +1013,14 @@ function renderBilling() {
   const totalH = entries.reduce((s,e) => s + e.hours, 0);
   const extraSub = extraH * EXTRA_RATE;
   const total = extraSub + MONTHLY_RETAINER;
-  const workDays = workDaysInMonth(y, m);
-  const monthTarget = monthlyTarget(y, m);
-  const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
+  const monthTarget = MONTHLY_H;
+  const pct = Math.min(totalH / monthTarget * 100, 100);
   const remaining = monthTarget - totalH;
 
   const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   document.getElementById('monthLabel').textContent = mo;
   document.getElementById('monthHoursDone').innerHTML = `${fmtH(totalH)}<span> done</span>`;
-  document.getElementById('monthHoursTarget').textContent = `of ${fmtH(monthTarget)} target (${workDays} work days)`;
+  document.getElementById('monthHoursTarget').textContent = `of ${MONTHLY_H}h target`;
   document.getElementById('monthBarFill').style.width = pct + '%';
   if (remaining > 0) {
     document.getElementById('monthHoursLeft').textContent = `${fmtH(remaining)} left`;
@@ -1085,44 +1059,6 @@ function renderExtraLog() {
   `).join('');
 }
 
-// ── Holidays ─────────────────────────────────────────────────────────────────
-function renderHolidays() {
-  const list = document.getElementById('holidayList');
-  const holidays = (data.holidays || []).slice().sort((a,b) => (a.date||a).localeCompare(b.date||b));
-  if (!holidays.length) {
-    list.innerHTML = '<div class="no-entries" style="font-size:.82rem;padding:8px 0">No holidays set.</div>';
-    return;
-  }
-  list.innerHTML = holidays.map(h => {
-    const dateStr = h.date || h;
-    const name = h.name || '';
-    const d = new Date(dateStr + 'T00:00:00');
-    const display = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    return `<div class="holiday-item">
-      <span class="holiday-date">${display}</span>
-      <span class="holiday-name">${name}</span>
-      <button class="entry-delete" data-hdate="${dateStr}">✕</button>
-    </div>`;
-  }).join('');
-  list.querySelectorAll('[data-hdate]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      data.holidays = data.holidays.filter(h => (h.date || h) !== btn.dataset.hdate);
-      save(data); renderAll();
-    });
-  });
-}
-document.getElementById('addHolidayBtn').addEventListener('click', () => {
-  const dateVal = document.getElementById('holidayDate').value;
-  const nameVal = document.getElementById('holidayName').value.trim();
-  if (!dateVal) return;
-  if (!data.holidays) data.holidays = [];
-  if (data.holidays.some(h => (h.date || h) === dateVal)) return;
-  data.holidays.push({ date: dateVal, name: nameVal });
-  document.getElementById('holidayDate').value = '';
-  document.getElementById('holidayName').value = '';
-  save(data); renderAll();
-});
-
 // ── Year breakdown ────────────────────────────────────────────────────────────
 let viewYear = new Date().getFullYear();
 
@@ -1139,21 +1075,18 @@ function renderYearView() {
     const beforeEpoch = monthEnd < EPOCH;
     const isCurrent = y === curY && m === curM;
     const isFuture = y > curY || (y === curY && m > curM);
-    const workDays = workDaysInMonth(y, m);
-    const target = monthlyTarget(y, m);
     const done = beforeEpoch ? 0 : monthEntries(y, m).reduce((s,e) => s + e.hours, 0);
-    const pct = target > 0 ? Math.min(done / target * 100, 100) : 0;
+    const pct = Math.min(done / MONTHLY_H * 100, 100);
     const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'short' });
 
-    if (!beforeEpoch) { totalTarget += target; totalDone += done; }
+    if (!beforeEpoch) { totalTarget += MONTHLY_H; totalDone += done; }
 
     const cell = document.createElement('div');
     cell.className = 'year-cell' + (isCurrent ? ' year-cell-current' : '') + (beforeEpoch ? ' year-cell-inactive' : '');
     cell.innerHTML = beforeEpoch
       ? `<div class="year-month">${mo}</div><div class="year-target">—</div>`
       : `<div class="year-month">${mo}</div>
-         <div class="year-wks">${workDays}d</div>
-         <div class="year-target">${target}h</div>
+         <div class="year-target">84h</div>
          <div class="year-bar-track"><div class="year-bar-fill" style="width:${pct}%"></div></div>
          <div class="year-done">${done > 0 ? fmtH(done) : (isFuture ? '' : '0h')}</div>`;
     grid.appendChild(cell);
@@ -1199,7 +1132,7 @@ function renderTopBar() {
       totalH += (Date.now() - data.clock.startMs) / 3600000;
     }
   }
-  const monthTarget = monthlyTarget(y, m);
+  const monthTarget = MONTHLY_H;
   const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
   const remaining = monthTarget - totalH;
   const mo = now.toLocaleDateString('en-US', { month: 'long' });
@@ -1290,7 +1223,7 @@ document.getElementById('entryDate').value = todayYMD();
 
 function renderAll() {
   renderTopBar(); renderWeekLabel(); renderRing(); renderBars();
-  renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog(); renderYearView(); renderHolidays();
+  renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog(); renderYearView();
 }
 renderAll();
 
