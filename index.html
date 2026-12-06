@@ -966,10 +966,6 @@ function renderBilling() {
   document.getElementById('billExtraSubtotal').textContent = fmtMoney(extraSub);
   document.getElementById('billTotal').textContent = fmtMoney(total);
 
-  const feeInput = document.getElementById('monthlyFeeInput');
-  if (document.activeElement !== feeInput) {
-    feeInput.value = fee > 0 ? fee.toFixed(2) : '';
-  }
 }
 
 function renderExtraLog() {
@@ -1129,6 +1125,72 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+// ── Firebase real-time sync ───────────────────────────────────────────────────
+(function() {
+  try {
+    firebase.initializeApp({
+      apiKey: "AIzaSyAio1lClpfYsVzbvlWC86P8dw3J0yfcvkE",
+      authDomain: "h-club-ea49b.firebaseapp.com",
+      projectId: "h-club-ea49b",
+      storageBucket: "h-club-ea49b.firebasestorage.app",
+      messagingSenderId: "860924859957",
+      appId: "1:860924859957:web:0b088110e8a21e0bac837c"
+    });
+    const db = firebase.firestore();
+    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+    const docRef = db.collection('tracker').doc('shared');
+    let syncEnabled = false;
+
+    // Wrap save() to also push every write to Firestore
+    const _save = save;
+    save = function(d) {
+      d.lastUpdated = Date.now();
+      _save(d);
+      if (syncEnabled) {
+        docRef.set(d).catch(e => console.warn('Sync failed:', e));
+      }
+    };
+
+    docRef.onSnapshot(snap => {
+      if (!snap.exists()) {
+        // Firestore empty (first run) — push current local data
+        docRef.set(data).catch(() => {});
+        syncEnabled = true;
+        return;
+      }
+      const remote = snap.data();
+      if (!remote.entries) return;
+      const remoteTs = remote.lastUpdated || 0;
+      const localTs  = data.lastUpdated  || 0;
+      if (!syncEnabled) {
+        // First snapshot: use whichever side is newer
+        syncEnabled = true;
+        if (remoteTs >= localTs) {
+          data = remote;
+          if (!data.fees) data.fees = {};
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          renderAll();
+        } else {
+          // Local changes made offline are newer — push them up
+          docRef.set(data).catch(() => {});
+        }
+      } else if (remoteTs > localTs) {
+        // Another device made changes — pull them in
+        data = remote;
+        if (!data.fees) data.fees = {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        renderAll();
+      }
+    }, err => console.warn('Firestore:', err));
+  } catch(e) {
+    console.warn('Firebase init failed:', e);
+  }
+})();
 </script>
 </body>
 </html>
