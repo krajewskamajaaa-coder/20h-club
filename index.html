@@ -1127,12 +1127,10 @@ function renderAll() {
 renderAll();
 
 if ('serviceWorker' in navigator) {
-  // Unregister any old service workers first, then register fresh
-  navigator.serviceWorker.getRegistrations().then(regs => {
-    Promise.all(regs.map(r => r.unregister())).then(() => {
-      navigator.serviceWorker.register('/sw.js');
-    });
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.type === 'SW_UPDATED') window.location.reload();
   });
+  navigator.serviceWorker.register('/sw.js');
 }
 </script>
 
