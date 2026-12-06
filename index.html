@@ -1158,25 +1158,33 @@ if ('serviceWorker' in navigator) {
 
     docRef.onSnapshot(snap => {
       if (!snap.exists()) {
-        // Firestore empty (first run) — push current local data
+        // Firestore empty (first run) — push current local data with timestamp
+        data.lastUpdated = Date.now();
+        _save(data);
         docRef.set(data).catch(() => {});
         syncEnabled = true;
         return;
       }
       const remote = snap.data();
       if (!remote.entries) return;
-      const remoteTs = remote.lastUpdated || 0;
-      const localTs  = data.lastUpdated  || 0;
+      const remoteTs    = remote.lastUpdated       || 0;
+      const localTs     = data.lastUpdated         || 0;
+      const remoteCount = remote.entries.length;
+      const localCount  = data.entries.length;
+      // "real" data: more entries wins; timestamps break ties when counts match
+      const remoteWins  = remoteCount > localCount ||
+                          (remoteCount === localCount && remoteTs >= localTs);
       if (!syncEnabled) {
-        // First snapshot: use whichever side is newer
         syncEnabled = true;
-        if (remoteTs >= localTs) {
+        if (remoteWins) {
           data = remote;
           if (!data.fees) data.fees = {};
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
           renderAll();
         } else {
-          // Local changes made offline are newer — push them up
+          // Local has more/newer data — push it up
+          data.lastUpdated = Date.now();
+          _save(data);
           docRef.set(data).catch(() => {});
         }
       } else if (remoteTs > localTs) {
