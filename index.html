@@ -818,16 +818,18 @@ function weekEntries(start) {
 function weekTotal(start) { return weekEntries(start).reduce((s,e) => s + e.hours, 0); }
 
 // ── Month helpers ─────────────────────────────────────────────────────────────
-function weeksInMonth(y, m) {
-  // Count Mondays in the calendar month — one Monday = one full work week
-  let count = 0;
+function workDaysInMonth(y, m) {
+  let days = 0;
   const d = new Date(y, m, 1);
-  const end = new Date(y, m + 1, 0);
-  while (d <= end) {
-    if (d.getDay() === 1) count++;
+  while (d.getMonth() === m) {
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6) days++;
     d.setDate(d.getDate() + 1);
   }
-  return count || 4; // fallback to 4 if something goes wrong
+  return days;
+}
+function monthlyTarget(y, m) {
+  return Math.round(workDaysInMonth(y, m) * TARGET / 5);
 }
 
 function monthEntries(y, m) {
@@ -994,15 +996,15 @@ function renderBilling() {
   const totalH = entries.reduce((s,e) => s + e.hours, 0);
   const extraSub = extraH * EXTRA_RATE;
   const total = extraSub + MONTHLY_RETAINER;
-  const weeks = weeksInMonth(y, m);
-  const monthTarget = weeks * TARGET;
+  const workDays = workDaysInMonth(y, m);
+  const monthTarget = monthlyTarget(y, m);
   const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
   const remaining = monthTarget - totalH;
 
   const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   document.getElementById('monthLabel').textContent = mo;
   document.getElementById('monthHoursDone').innerHTML = `${fmtH(totalH)}<span> done</span>`;
-  document.getElementById('monthHoursTarget').textContent = `of ${fmtH(monthTarget)} target (${weeks} wks × ${TARGET}h)`;
+  document.getElementById('monthHoursTarget').textContent = `of ${fmtH(monthTarget)} target (${workDays} work days)`;
   document.getElementById('monthBarFill').style.width = pct + '%';
   if (remaining > 0) {
     document.getElementById('monthHoursLeft').textContent = `${fmtH(remaining)} left`;
@@ -1057,8 +1059,8 @@ function renderYearView() {
     const beforeEpoch = monthEnd < EPOCH;
     const isCurrent = y === curY && m === curM;
     const isFuture = y > curY || (y === curY && m > curM);
-    const weeks = weeksInMonth(y, m);
-    const target = weeks * TARGET;
+    const workDays = workDaysInMonth(y, m);
+    const target = monthlyTarget(y, m);
     const done = beforeEpoch ? 0 : monthEntries(y, m).reduce((s,e) => s + e.hours, 0);
     const pct = target > 0 ? Math.min(done / target * 100, 100) : 0;
     const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'short' });
@@ -1070,7 +1072,7 @@ function renderYearView() {
     cell.innerHTML = beforeEpoch
       ? `<div class="year-month">${mo}</div><div class="year-target">—</div>`
       : `<div class="year-month">${mo}</div>
-         <div class="year-wks">${weeks} wks</div>
+         <div class="year-wks">${workDays}d</div>
          <div class="year-target">${target}h</div>
          <div class="year-bar-track"><div class="year-bar-fill" style="width:${pct}%"></div></div>
          <div class="year-done">${done > 0 ? fmtH(done) : (isFuture ? '' : '0h')}</div>`;
@@ -1117,8 +1119,7 @@ function renderTopBar() {
       totalH += (Date.now() - data.clock.startMs) / 3600000;
     }
   }
-  const weeks = weeksInMonth(y, m);
-  const monthTarget = weeks * TARGET;
+  const monthTarget = monthlyTarget(y, m);
   const pct = monthTarget > 0 ? Math.min(totalH / monthTarget * 100, 100) : 0;
   const remaining = monthTarget - totalH;
   const mo = now.toLocaleDateString('en-US', { month: 'long' });
