@@ -357,6 +357,34 @@
   }
   .month-bar-remaining .over { color: var(--warn); }
 
+  /* Year breakdown */
+  .year-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .year-cell {
+    background: var(--surface2);
+    border-radius: 12px;
+    padding: 10px 8px;
+    border: 1.5px solid var(--border);
+    text-align: center;
+  }
+  .year-cell-current { border-color: var(--accent); background: var(--accent-light); }
+  .year-cell-inactive { opacity: .4; }
+  .year-month { font-size: .78rem; font-weight: 800; }
+  .year-wks  { font-size: .65rem; color: var(--text2); font-weight: 600; }
+  .year-target { font-size: .72rem; font-weight: 700; color: var(--text2); margin: 2px 0; }
+  .year-bar-track { height: 4px; background: var(--ring-bg); border-radius: 2px; margin: 5px 0 4px; }
+  .year-bar-fill { height: 100%; background: var(--bar); border-radius: 2px; transition: width .3s; }
+  .year-done { font-size: .72rem; font-weight: 700; color: var(--accent); }
+  .year-totals {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 10px; border-top: 1px solid var(--border);
+    font-size: .82rem; color: var(--text2); font-weight: 600;
+  }
+
   /* IO */
   .io-row { display: flex; gap: 8px; margin-bottom: 24px; }
   .io-btn {
@@ -624,6 +652,21 @@
   <div class="card">
     <div class="card-title">✦ Extra hours log</div>
     <div id="extraLog"></div>
+  </div>
+
+  <!-- Year breakdown -->
+  <div class="section-divider">📅 Year breakdown</div>
+  <div class="card">
+    <div class="month-nav">
+      <button class="nav-btn" id="prevYear">‹</button>
+      <div class="month-label" id="yearNavLabel">2026</div>
+      <button class="nav-btn" id="nextYear">›</button>
+    </div>
+    <div class="year-grid" id="yearGrid"></div>
+    <div class="year-totals">
+      <span id="yearDoneTotal">0h done</span>
+      <span id="yearTargetTotal">of 1092h target</span>
+    </div>
   </div>
 
   <!-- Export / Import -->
@@ -998,6 +1041,50 @@ function renderExtraLog() {
   `).join('');
 }
 
+// ── Year breakdown ────────────────────────────────────────────────────────────
+let viewYear = new Date().getFullYear();
+
+function renderYearView() {
+  const y = viewYear;
+  const grid = document.getElementById('yearGrid');
+  const now = new Date();
+  const curY = now.getFullYear(), curM = now.getMonth();
+  grid.innerHTML = '';
+  let totalTarget = 0, totalDone = 0;
+
+  for (let m = 0; m < 12; m++) {
+    const monthEnd = new Date(y, m + 1, 0);
+    const beforeEpoch = monthEnd < EPOCH;
+    const isCurrent = y === curY && m === curM;
+    const isFuture = y > curY || (y === curY && m > curM);
+    const weeks = weeksInMonth(y, m);
+    const target = weeks * TARGET;
+    const done = beforeEpoch ? 0 : monthEntries(y, m).reduce((s,e) => s + e.hours, 0);
+    const pct = target > 0 ? Math.min(done / target * 100, 100) : 0;
+    const mo = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'short' });
+
+    if (!beforeEpoch) { totalTarget += target; totalDone += done; }
+
+    const cell = document.createElement('div');
+    cell.className = 'year-cell' + (isCurrent ? ' year-cell-current' : '') + (beforeEpoch ? ' year-cell-inactive' : '');
+    cell.innerHTML = beforeEpoch
+      ? `<div class="year-month">${mo}</div><div class="year-target">—</div>`
+      : `<div class="year-month">${mo}</div>
+         <div class="year-wks">${weeks} wks</div>
+         <div class="year-target">${target}h</div>
+         <div class="year-bar-track"><div class="year-bar-fill" style="width:${pct}%"></div></div>
+         <div class="year-done">${done > 0 ? fmtH(done) : (isFuture ? '' : '0h')}</div>`;
+    grid.appendChild(cell);
+  }
+
+  document.getElementById('yearNavLabel').textContent = y;
+  document.getElementById('yearDoneTotal').textContent = `${fmtH(totalDone)} done`;
+  document.getElementById('yearTargetTotal').textContent = `of ${totalTarget}h target`;
+}
+
+document.getElementById('prevYear').addEventListener('click', () => { viewYear--; renderYearView(); });
+document.getElementById('nextYear').addEventListener('click', () => { viewYear++; renderYearView(); });
+
 // Month navigation
 document.getElementById('prevMonth').addEventListener('click', () => {
   let { y, m } = viewMonth;
@@ -1122,7 +1209,7 @@ document.getElementById('entryDate').value = todayYMD();
 
 function renderAll() {
   renderTopBar(); renderWeekLabel(); renderRing(); renderBars();
-  renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog();
+  renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog(); renderYearView();
 }
 renderAll();
 
