@@ -383,7 +383,36 @@
     display: flex; justify-content: space-between; align-items: center;
     padding-top: 10px; border-top: 1px solid var(--border);
     font-size: .82rem; color: var(--text2); font-weight: 600;
+    margin-bottom: 14px;
   }
+  .holiday-section-title {
+    font-size: .82rem; font-weight: 700; color: var(--text2);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 8px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .holiday-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid var(--border);
+    font-size: .85rem;
+  }
+  .holiday-item:last-child { border-bottom: none; }
+  .holiday-date { font-weight: 700; min-width: 96px; }
+  .holiday-name { color: var(--text2); flex: 1; }
+  .holiday-add-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .holiday-add-row input {
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; font-size: 16px;
+    color: var(--text); outline: none; flex: 1; min-width: 110px;
+    font-family: inherit; transition: border-color .15s;
+  }
+  .holiday-add-row input:focus { border-color: var(--accent); }
+  .btn-holiday-add {
+    padding: 8px 14px; background: var(--accent-light);
+    border: 1.5px solid var(--accent); border-radius: 10px;
+    font-size: .85rem; font-weight: 700; color: var(--accent);
+    cursor: pointer; white-space: nowrap; transition: background .15s;
+  }
+  .btn-holiday-add:hover { background: var(--accent); color: #fff; }
 
   /* IO */
   .io-row { display: flex; gap: 8px; margin-bottom: 24px; }
@@ -667,6 +696,13 @@
       <span id="yearDoneTotal">0h done</span>
       <span id="yearTargetTotal">of 1092h target</span>
     </div>
+    <div class="holiday-section-title">📌 Bank holidays</div>
+    <div id="holidayList"></div>
+    <div class="holiday-add-row">
+      <input type="date" id="holidayDate"/>
+      <input type="text" id="holidayName" placeholder="e.g. Christmas"/>
+      <button class="btn-holiday-add" id="addHolidayBtn">+ Add</button>
+    </div>
   </div>
 
   <!-- Export / Import -->
@@ -789,6 +825,11 @@ function seedIfNeeded(d) {
 // ── State ────────────────────────────────────────────────────────────────────
 let data = load();
 if (!data.fees) data.fees = {};
+if (!data.holidays) data.holidays = [
+  { date: '2026-12-25', name: 'Christmas' },
+  { date: '2026-12-26', name: 'Boxing Day' },
+  { date: '2027-01-01', name: "New Year's Day" }
+];
 seedIfNeeded(data);
 save(data);
 
@@ -819,11 +860,12 @@ function weekTotal(start) { return weekEntries(start).reduce((s,e) => s + e.hour
 
 // ── Month helpers ─────────────────────────────────────────────────────────────
 function workDaysInMonth(y, m) {
+  const holidays = new Set((data.holidays || []).map(h => h.date || h));
   let days = 0;
   const d = new Date(y, m, 1);
   while (d.getMonth() === m) {
     const dow = d.getDay();
-    if (dow !== 0 && dow !== 6) days++;
+    if (dow !== 0 && dow !== 6 && !holidays.has(toYMD(d))) days++;
     d.setDate(d.getDate() + 1);
   }
   return days;
@@ -1043,6 +1085,44 @@ function renderExtraLog() {
   `).join('');
 }
 
+// ── Holidays ─────────────────────────────────────────────────────────────────
+function renderHolidays() {
+  const list = document.getElementById('holidayList');
+  const holidays = (data.holidays || []).slice().sort((a,b) => (a.date||a).localeCompare(b.date||b));
+  if (!holidays.length) {
+    list.innerHTML = '<div class="no-entries" style="font-size:.82rem;padding:8px 0">No holidays set.</div>';
+    return;
+  }
+  list.innerHTML = holidays.map(h => {
+    const dateStr = h.date || h;
+    const name = h.name || '';
+    const d = new Date(dateStr + 'T00:00:00');
+    const display = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `<div class="holiday-item">
+      <span class="holiday-date">${display}</span>
+      <span class="holiday-name">${name}</span>
+      <button class="entry-delete" data-hdate="${dateStr}">✕</button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-hdate]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      data.holidays = data.holidays.filter(h => (h.date || h) !== btn.dataset.hdate);
+      save(data); renderAll();
+    });
+  });
+}
+document.getElementById('addHolidayBtn').addEventListener('click', () => {
+  const dateVal = document.getElementById('holidayDate').value;
+  const nameVal = document.getElementById('holidayName').value.trim();
+  if (!dateVal) return;
+  if (!data.holidays) data.holidays = [];
+  if (data.holidays.some(h => (h.date || h) === dateVal)) return;
+  data.holidays.push({ date: dateVal, name: nameVal });
+  document.getElementById('holidayDate').value = '';
+  document.getElementById('holidayName').value = '';
+  save(data); renderAll();
+});
+
 // ── Year breakdown ────────────────────────────────────────────────────────────
 let viewYear = new Date().getFullYear();
 
@@ -1210,7 +1290,7 @@ document.getElementById('entryDate').value = todayYMD();
 
 function renderAll() {
   renderTopBar(); renderWeekLabel(); renderRing(); renderBars();
-  renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog(); renderYearView();
+  renderEntries(); renderBilling(); renderExtraLog(); renderQuickLog(); renderYearView(); renderHolidays();
 }
 renderAll();
 
