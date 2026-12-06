@@ -1,4 +1,4 @@
-const CACHE = '21h-club-v5';
+const CACHE = '21h-club-v6';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', e => {
@@ -12,7 +12,9 @@ self.addEventListener('activate', e => {
       .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
       .then(() => self.clients.matchAll({ type: 'window' }))
-      .then(clients => clients.forEach(c => c.postMessage({ type: 'SW_UPDATED' })))
+      .then(clients => Promise.all(
+        clients.map(c => c.navigate(c.url).catch(() => c.postMessage({ type: 'SW_UPDATED' })))
+      ))
   );
 });
 
