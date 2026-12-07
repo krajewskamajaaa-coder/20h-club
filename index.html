@@ -779,8 +779,7 @@ function weekStart(d) {
   const daysFromMon = day === 0 ? 6 : day - 1;
   const s = new Date(local);
   s.setDate(local.getDate() - daysFromMon);
-  // First week starts on EPOCH (Dec 1), not on the Monday before it
-  return s < EPOCH ? new Date(EPOCH) : s;
+  return s;
 }
 function addDays(d, n) {
   const c = new Date(d); c.setDate(c.getDate() + n); return c;
