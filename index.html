@@ -779,7 +779,8 @@ function weekStart(d) {
   const daysFromMon = day === 0 ? 6 : day - 1;
   const s = new Date(local);
   s.setDate(local.getDate() - daysFromMon);
-  return s;
+  // First week starts on EPOCH (Dec 1), not on the Monday before it
+  return s < EPOCH ? new Date(EPOCH) : s;
 }
 function addDays(d, n) {
   const c = new Date(d); c.setDate(c.getDate() + n); return c;
@@ -1065,14 +1066,16 @@ function renderYearView() {
   grid.innerHTML = '';
   let totalDone = 0, weeksShown = 0;
 
-  let ws = weekStart(EPOCH);
-  while (ws.getFullYear() < y) ws = addDays(ws, 7);
+  let ws = new Date(EPOCH);
+  while (ws.getFullYear() < y) ws = weekStart(addDays(ws, 7));
 
   while (ws.getFullYear() === y) {
-    const we = addDays(ws, 6);
+    const nextWs = weekStart(addDays(ws, 7));
+    const we = addDays(nextWs, -1);
+    const dayCount = Math.round((we - ws) / 86400000) + 1;
     const isCurrent = toYMD(ws) === curWeekYMD;
     const isFuture = ws > now;
-    const days = Array.from({length:7}, (_,i) => toYMD(addDays(ws, i)));
+    const days = Array.from({length: dayCount}, (_,i) => toYMD(addDays(ws, i)));
     const done = data.entries.filter(e => days.includes(e.date)).reduce((s,e) => s + e.hours, 0);
     const pct = Math.min(done / TARGET * 100, 100);
     const over = done > TARGET;
@@ -1104,7 +1107,7 @@ function renderYearView() {
       ${dayChips ? `<div class="week-day-list">${dayChips}</div>` : ''}`;
     grid.appendChild(row);
 
-    ws = addDays(ws, 7);
+    ws = nextWs;
   }
 
   if (!weeksShown) {
@@ -1214,8 +1217,8 @@ document.getElementById('confirmDelete').addEventListener('click', () => {
 });
 
 // ── Week nav ──────────────────────────────────────────────────────────────────
-document.getElementById('prevWeek').addEventListener('click', () => { viewStart = addDays(viewStart, -7); renderAll(); });
-document.getElementById('nextWeek').addEventListener('click', () => { viewStart = addDays(viewStart, 7); renderAll(); });
+document.getElementById('prevWeek').addEventListener('click', () => { viewStart = weekStart(addDays(viewStart, -1)); renderAll(); });
+document.getElementById('nextWeek').addEventListener('click', () => { viewStart = weekStart(addDays(viewStart, 7)); renderAll(); });
 
 // ── Export / Import ───────────────────────────────────────────────────────────
 document.getElementById('exportBtn').addEventListener('click', () => {

@@ -1,4 +1,4 @@
-const CACHE = '21h-club-v9';
+const CACHE = '21h-club-v10';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', e => {
