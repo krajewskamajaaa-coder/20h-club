@@ -775,10 +775,10 @@ function toYMD(d) {
 }
 function weekStart(d) {
   const local = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const diff = Math.round((local - EPOCH) / 86400000);
-  const offset = Math.floor(diff / 7);
-  const s = new Date(EPOCH);
-  s.setDate(EPOCH.getDate() + offset * 7);
+  const day = local.getDay(); // 0=Sun, 1=Mon … 6=Sat
+  const daysFromMon = day === 0 ? 6 : day - 1;
+  const s = new Date(local);
+  s.setDate(local.getDate() - daysFromMon);
   return s;
 }
 function addDays(d, n) {
@@ -1065,7 +1065,7 @@ function renderYearView() {
   grid.innerHTML = '';
   let totalDone = 0, weeksShown = 0;
 
-  let ws = new Date(EPOCH);
+  let ws = weekStart(EPOCH);
   while (ws.getFullYear() < y) ws = addDays(ws, 7);
 
   while (ws.getFullYear() === y) {
