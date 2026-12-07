@@ -360,10 +360,11 @@
   /* Year breakdown */
   .year-grid { display: block; margin-bottom: 12px; }
   .week-row {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; flex-direction: column;
     padding: 7px 0; border-bottom: 1px solid var(--border);
   }
   .week-row:last-child { border-bottom: none; }
+  .week-row-main { display: flex; align-items: center; gap: 10px; }
   .week-row-current .week-dates { color: var(--accent); font-weight: 800; }
   .week-dates { font-size: .78rem; font-weight: 600; min-width: 86px; }
   .week-bar-track { flex: 1; height: 8px; background: var(--ring-bg); border-radius: 4px; overflow: hidden; }
@@ -371,6 +372,8 @@
   .week-bar-over { background: var(--ring-over); }
   .week-hours { font-size: .78rem; font-weight: 700; min-width: 52px; text-align: right; color: var(--accent); }
   .week-hours.muted { color: var(--text2); font-weight: 400; }
+  .week-day-list { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0 1px 96px; }
+  .week-day-chip { font-size: .7rem; font-weight: 700; color: var(--text2); }
   .year-totals {
     display: flex; justify-content: space-between; align-items: center;
     padding-top: 10px; border-top: 1px solid var(--border);
@@ -1080,11 +1083,25 @@ function renderYearView() {
       ? `${ws.getDate()}–${we.getDate()} ${ws.toLocaleDateString('en-GB', {month:'short'})}`
       : `${ws.getDate()} ${ws.toLocaleDateString('en-GB', {month:'short'})}–${we.getDate()} ${we.toLocaleDateString('en-GB', {month:'short'})}`;
 
+    const dayChips = days
+      .map(ymd => {
+        const h = data.entries.filter(e => e.date === ymd).reduce((s,e) => s + e.hours, 0);
+        if (!h) return '';
+        const d = new Date(ymd + 'T00:00:00');
+        const name = d.toLocaleDateString('en-GB', {weekday:'short'});
+        return `<span class="week-day-chip">${name} ${fmtH(h)}</span>`;
+      })
+      .filter(Boolean)
+      .join('');
+
     const row = document.createElement('div');
     row.className = 'week-row' + (isCurrent ? ' week-row-current' : '');
-    row.innerHTML = `<div class="week-dates">${dateRange}</div>
-      <div class="week-bar-track"><div class="week-bar-fill${over ? ' week-bar-over' : ''}" style="width:${pct}%"></div></div>
-      <div class="week-hours${isFuture && done === 0 ? ' muted' : ''}">${isFuture && done === 0 ? '—' : fmtH(done)}</div>`;
+    row.innerHTML = `<div class="week-row-main">
+        <div class="week-dates">${dateRange}</div>
+        <div class="week-bar-track"><div class="week-bar-fill${over ? ' week-bar-over' : ''}" style="width:${pct}%"></div></div>
+        <div class="week-hours${isFuture && done === 0 ? ' muted' : ''}">${isFuture && done === 0 ? '—' : fmtH(done)}</div>
+      </div>
+      ${dayChips ? `<div class="week-day-list">${dayChips}</div>` : ''}`;
     grid.appendChild(row);
 
     ws = addDays(ws, 7);
